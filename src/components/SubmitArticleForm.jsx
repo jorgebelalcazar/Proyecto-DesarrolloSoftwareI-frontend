@@ -332,12 +332,22 @@ export default function SubmitArticleForm({
     setSuccessMessage("");
 
     const payload = {
-      titulo: formData.titulo.trim(),
-      resumen: formData.resumen.trim(),
-      linea_tematica: Number(formData.linea_tematica),
-      palabras_clave: formData.palabras_clave,
-      coautores: formData.coautores || [],
-    };
+    titulo: formData.titulo.trim(),
+    resumen: formData.resumen.trim(),
+    linea_tematica: Number(formData.linea_tematica),
+    palabras_clave: Array.isArray(formData.palabras_clave)
+      ? formData.palabras_clave.join(", ")
+      : formData.palabras_clave,
+    coautores: (formData.coautores || []).map((c) =>
+      typeof c === "string"
+        ? {
+            nombre_completo: c,
+            afiliacion: "Por definir",
+            correo: `${c.toLowerCase().replace(/\s+/g, ".")}@externo.org`,
+          }
+        : c
+    ),
+  };
 
     // Flujo 1: Modo Edición de metadatos (HU-20.3)
     if (isEditMode) {
@@ -510,7 +520,7 @@ export default function SubmitArticleForm({
                         error={Boolean(errors.titulo)}
                         helperText={
                           errors.titulo?.message ||
-                          `${(field.value || "").length}/250 caracteres`
+                          `${(field.value || "").length}/200 caracteres`
                         }
                       />
                     )}

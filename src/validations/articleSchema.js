@@ -77,7 +77,7 @@ export const articleSchema = z.object({
     .trim()
     .min(1, "El título del artículo es obligatorio.")
     .min(10, "El título debe tener al menos 10 caracteres.")
-    .max(250, "El título no puede superar los 250 caracteres."),
+    .max(200, "El título no puede superar los 200 caracteres."),
   linea_tematica: z
     .union([z.number(), z.string()])
     .refine(

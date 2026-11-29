@@ -8,7 +8,7 @@ export async function fetchArticles(filters) {
     params: {
       linea_tematica: filters.linea || undefined,
       estado: filters.estado || undefined,
-      q: filters.texto || undefined,
+      search: filters.texto || undefined,
     },
   });
 
@@ -17,6 +17,6 @@ export async function fetchArticles(filters) {
 }
 
 export async function disableArticle(articleId, motivo) {
-  const response = await apiClient.post(`${ARTICLES_ENDPOINT}${articleId}/deshabilitar/`, { motivo });
+  const response = await apiClient.patch(`${ARTICLES_ENDPOINT}${articleId}/deshabilitar/`, { motivo });
   return response.data;
 }

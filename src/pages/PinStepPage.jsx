@@ -64,10 +64,10 @@ export default function PinStepPage({ email, navigate }) {
         <button className="text-button" type="button" onClick={() => navigate("/recuperacion")}>
           <span aria-hidden="true">←</span> Cambiar correo
         </button>
-        <footer className="card-footer">
-          <span className="footer-lock" aria-hidden="true">◈</span>
-          Tu información está protegida
-        </footer>
+        <button className="text-button" type="button" onClick={() => navigate("/login")}>
+          <span aria-hidden="true">←</span> Volver al inicio de sesión
+        </button>
+        <footer className="card-footer"></footer>
       </section>
       <p className="page-note">¿Necesitas ayuda? Contacta al equipo de soporte.</p>
     </main>
