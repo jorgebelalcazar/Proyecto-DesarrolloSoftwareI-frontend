@@ -149,6 +149,10 @@ export default function RequestPinPage({ navigate }) {
             )}
           </button>
         </form>
+        
+        <button className="text-button" type="button" onClick={() => navigate("/login")}>
+          <span aria-hidden="true">←</span> Volver al inicio de sesión
+        </button>
 
         <footer className="card-footer">
           <span className="footer-lock" aria-hidden="true">◈</span>

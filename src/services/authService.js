@@ -126,6 +126,11 @@ export async function login({ email, password, captchaToken }) {
   setAccessToken(token);
   localStorage.setItem("access_token", token);
 
+  const refreshToken = data.refresh_token || data.refresh;
+  if (refreshToken) {
+    localStorage.setItem("refresh_token", refreshToken);
+  }
+
   const rawUser = data.user || data.usuario || null;
   const user = rawUser
     ? {

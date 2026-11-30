@@ -49,6 +49,7 @@ function formatDate(dateString) {
 function extractSignedPdfUrl(article) {
   if (!article) return null;
   return (
+    article.pdf?.url ||
     article.signed_url ||
     article.url_pdf ||
     article.pdf_url ||
@@ -68,7 +69,7 @@ function buildOrderedSigners(article) {
   }
 
   const signers = [];
-  const mainAuthor = article.autor_principal || article.autor;
+  const mainAuthor = article.autor_responsable || article.autor_principal || article.autor;
 
   if (mainAuthor && typeof mainAuthor === "object") {
     signers.push({
@@ -108,6 +109,7 @@ function buildOrderedSigners(article) {
     signers.push({
       id: coauthor.id ?? `coauthor-${idx}`,
       nombre:
+        coauthor.nombre_completo ||
         coauthor.nombre ||
         `${coauthor.nombres || ""} ${coauthor.apellidos || ""}`.trim() ||
         "Coautor",
@@ -166,6 +168,9 @@ export default function ArticleDetailModal({ open, articleId, onClose }) {
       : article?.linea_tematica_nombre || article?.linea_tematica || "Sin línea asignada";
 
   const keywords = useMemo(() => {
+    if (typeof article?.palabras_clave === "string") {
+      return article.palabras_clave.split(",").map((k) => k.trim()).filter(Boolean);
+    }
     if (!Array.isArray(article?.palabras_clave)) return [];
     return article.palabras_clave
       .map((kw) => (typeof kw === "string" ? kw : kw?.nombre || kw?.palabra || ""))
@@ -303,7 +308,7 @@ export default function ArticleDetailModal({ open, articleId, onClose }) {
                       Fecha de postulación
                     </Typography>
                     <Typography variant="body2" fontWeight={600}>
-                      {formatDate(article.fecha_creacion || article.created_at)}
+                      {formatDate(article.fecha_postulacion || article.fecha_creacion || article.created_at)}
                     </Typography>
                   </Box>
                 </Stack>
