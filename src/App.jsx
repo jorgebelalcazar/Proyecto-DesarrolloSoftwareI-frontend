@@ -27,6 +27,8 @@ import SubmitArticleForm from "./components/SubmitArticleForm.jsx";
 import { deactivateUserByAdmin } from "./services/userAdminService";
 import MyArticlesTable from "./components/MyArticlesTable.jsx";
 import ArticleDetailModal from "./components/ArticleDetailModal.jsx";
+import ArticlesCatalog from "./components/ArticlesCatalog.jsx";
+import { fetchArticles } from "./services/articlesService.js";
 import AutomaticAssignmentPanel from "./components/AutomaticAssignmentPanel.jsx";
 import "./recovery.css";
 
@@ -218,6 +220,10 @@ export default function App() {
           )
         }
       />
+    <Route
+        path="/ArticlesCatalog"
+        element={<ArticlesCatalog fetchArticles={fetchArticles} />}
+    />
 
       <Route
         path="/"
@@ -260,6 +266,8 @@ export default function App() {
                                   navigate("/revisiones/asignacion-sugerida");
                                 } else if (opcion === "Configuración de eventos") {
                                   navigate("/configuracion-conferencia");
+                                }else if (opcion === "Asignar revisores") {
+                                  navigate("/ArticlesCatalog");
                                 }
                               }}
                               sx={{ textTransform: "none" }}
@@ -320,7 +328,7 @@ export default function App() {
           )
         }
       />
-
+      
       <Route
         path="/articulos/nuevo"
         element={
