@@ -49,6 +49,11 @@ export async function uploadArticlePdfVersion(articleId, pdfFile, onProgress) {
   return data;
 }
 
+export async function getArticleVersions(articleId) {
+  const { data } = await apiClient.get(`/api/articulos/${articleId}/versiones/`);
+  return Array.isArray(data) ? data : data?.results || [];
+}
+
 // Mantiene el nombre usado por la postulación mientras el contrato común
 // registra la primera versión y los reemplazos en la colección de versiones.
 export const uploadArticleInitialPdf = uploadArticlePdfVersion;

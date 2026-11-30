@@ -45,9 +45,9 @@ const LINEAS_TEMATICAS_BASE = [
 const ESTADOS_ARTICULO = [
   { value: "POSTULADO", label: "Postulado", color: "info" },
   { value: "EN_REVISION", label: "En revisión", color: "warning" },
-  { value: "CORRECCIONES", label: "Requiere correcciones", color: "secondary" },
-  { value: "ACEPTADO", label: "Aceptado", color: "success" },
+  { value: "APROBADO", label: "Aprobado", color: "success" },
   { value: "RECHAZADO", label: "Rechazado", color: "error" },
+  { value: "DESHABILITADO", label: "Deshabilitado", color: "default" },
 ];
 
 function getStatusBadgeConfig(rawStatus = "") {

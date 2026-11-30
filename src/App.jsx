@@ -29,6 +29,7 @@ import MyArticlesTable from "./components/MyArticlesTable.jsx";
 import ArticleDetailModal from "./components/ArticleDetailModal.jsx";
 import ArticlesCatalog from "./components/ArticlesCatalog.jsx";
 import { fetchArticles } from "./services/articlesService.js";
+import AutomaticAssignmentPanel from "./components/AutomaticAssignmentPanel.jsx";
 import "./recovery.css";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
@@ -261,6 +262,8 @@ export default function App() {
                                   navigate("/mis-articulos");
                                 }else if (opcion === "Enviar nueva ponencia") {
                                   navigate("/articulos/nuevo");
+                                } else if (opcion === "Asignar revisores") {
+                                  navigate("/revisiones/asignacion-sugerida");
                                 } else if (opcion === "Configuración de eventos") {
                                   navigate("/configuracion-conferencia");
                                 }else if (opcion === "Asignar revisores") {
@@ -373,6 +376,22 @@ export default function App() {
                 articleId={selectedArticleId}
                 onClose={() => setSelectedArticleId(null)}
               />
+            </Box>
+          )
+        }
+      />
+
+      <Route
+        path="/revisiones/asignacion-sugerida"
+        element={
+          !isAuthenticated || !user ? (
+            <Navigate to="/login" replace />
+          ) : !hasActiveRole("COMITE") ? (
+            <Navigate to="/" replace />
+          ) : (
+            <Box sx={{ minHeight: "100vh", bgcolor: "#f8fafc" }}>
+              <Navbar />
+              <AutomaticAssignmentPanel onBack={() => navigate("/")} />
             </Box>
           )
         }

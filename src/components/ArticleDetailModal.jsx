@@ -23,7 +23,8 @@ import ArticleIcon from "@mui/icons-material/Article";
 import GroupIcon from "@mui/icons-material/Group";
 import CategoryIcon from "@mui/icons-material/Category";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
-import { getArticleDetail } from "../services/articleService";
+import { getArticleDetail, getArticleVersions } from "../services/articleService";
+import ArticleVersionsHistory from "./ArticleVersionsHistory";
 
 const STATUS_CHIP_MAP = {
   BORRADOR: { label: "Borrador", color: "default" },
@@ -49,6 +50,7 @@ function formatDate(dateString) {
 function extractSignedPdfUrl(article) {
   if (!article) return null;
   return (
+    article.pdf?.url ||
     article.signed_url ||
     article.url_pdf ||
     article.pdf_url ||
@@ -68,7 +70,7 @@ function buildOrderedSigners(article) {
   }
 
   const signers = [];
-  const mainAuthor = article.autor_principal || article.autor;
+  const mainAuthor = article.autor_responsable || article.autor_principal || article.autor;
 
   if (mainAuthor && typeof mainAuthor === "object") {
     signers.push({
@@ -108,6 +110,7 @@ function buildOrderedSigners(article) {
     signers.push({
       id: coauthor.id ?? `coauthor-${idx}`,
       nombre:
+        coauthor.nombre_completo ||
         coauthor.nombre ||
         `${coauthor.nombres || ""} ${coauthor.apellidos || ""}`.trim() ||
         "Coautor",
@@ -127,35 +130,57 @@ export default function ArticleDetailModal({ open, articleId, onClose }) {
   const [openingPdf, setOpeningPdf] = useState(false);
   const [error, setError] = useState("");
   const [pdfError, setPdfError] = useState("");
+  const [versions, setVersions] = useState([]);
+  const [versionsLoading, setVersionsLoading] = useState(false);
+  const [versionsError, setVersionsError] = useState("");
+  const [downloadingVersionId, setDownloadingVersionId] = useState(null);
 
   useEffect(() => {
-    if (!open || !articleId) return;
+  if (!open || !articleId) return;
 
-    let active = true;
-    setLoading(true);
-    setError("");
-    setPdfError("");
+  let active = true;
+  setLoading(true);
+  setVersionsLoading(true);
+  setError("");
+  setPdfError("");
+  setVersionsError("");
 
-    getArticleDetail(articleId)
-      .then((data) => {
-        if (active) setArticle(data);
-      })
-      .catch((err) => {
-        if (!active) return;
-        setArticle(null);
-        setError(
-          err.response?.data?.detail ||
-            "No se pudo cargar la ficha técnica del artículo."
-        );
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+  getArticleDetail(articleId)
+    .then((data) => {
+      if (active) setArticle(data);
+    })
+    .catch((err) => {
+      if (!active) return;
+      setArticle(null);
+      setError(
+        err.response?.data?.detail ||
+          "No se pudo cargar la ficha técnica del artículo."
+      );
+    })
+    .finally(() => {
+      if (active) setLoading(false);
+    });
 
-    return () => {
-      active = false;
-    };
-  }, [open, articleId]);
+  getArticleVersions(articleId)
+    .then((list) => {
+      if (active) setVersions(list);
+    })
+    .catch((err) => {
+      if (!active) return;
+      setVersions([]);
+      setVersionsError(
+        err.response?.data?.detail ||
+          "No se pudo cargar el historial de versiones."
+      );
+    })
+    .finally(() => {
+      if (active) setVersionsLoading(false);
+    });
+
+  return () => {
+    active = false;
+  };
+}, [open, articleId]);
 
   const orderedSigners = useMemo(() => buildOrderedSigners(article), [article]);
   const initialSignedUrl = extractSignedPdfUrl(article);
@@ -166,6 +191,9 @@ export default function ArticleDetailModal({ open, articleId, onClose }) {
       : article?.linea_tematica_nombre || article?.linea_tematica || "Sin línea asignada";
 
   const keywords = useMemo(() => {
+    if (typeof article?.palabras_clave === "string") {
+      return article.palabras_clave.split(",").map((k) => k.trim()).filter(Boolean);
+    }
     if (!Array.isArray(article?.palabras_clave)) return [];
     return article.palabras_clave
       .map((kw) => (typeof kw === "string" ? kw : kw?.nombre || kw?.palabra || ""))
@@ -201,6 +229,39 @@ export default function ArticleDetailModal({ open, articleId, onClose }) {
       );
     } finally {
       setOpeningPdf(false);
+    }
+  };
+
+  // 👇 AQUÍ VA EL MANEJADOR DE DESCARGA DE VERSIONES (HU-24.2b)
+  const handleDownloadVersion = async (version) => {
+    if (!articleId || !version) return;
+    setDownloadingVersionId(version.id);
+    setVersionsError("");
+
+    try {
+      const freshVersions = await getArticleVersions(articleId);
+      setVersions(freshVersions);
+
+      const target =
+        freshVersions.find((v) => v.id === version.id) ||
+        freshVersions.find((v) => v.numero === version.numero) ||
+        version;
+
+      if (!target.url) {
+        setVersionsError(
+          "No se pudo generar el enlace temporal de descarga para esta versión."
+        );
+        return;
+      }
+
+      window.open(target.url, "_blank", "noopener,noreferrer");
+    } catch (err) {
+      setVersionsError(
+        err.response?.data?.detail ||
+          "Error al solicitar la URL firmada de descarga."
+      );
+    } finally {
+      setDownloadingVersionId(null);
     }
   };
 
@@ -303,7 +364,7 @@ export default function ArticleDetailModal({ open, articleId, onClose }) {
                       Fecha de postulación
                     </Typography>
                     <Typography variant="body2" fontWeight={600}>
-                      {formatDate(article.fecha_creacion || article.created_at)}
+                      {formatDate(article.fecha_postulacion || article.fecha_creacion || article.created_at)}
                     </Typography>
                   </Box>
                 </Stack>
@@ -422,7 +483,16 @@ export default function ArticleDetailModal({ open, articleId, onClose }) {
                 </Stack>
               )}
             </Box>
-
+            
+            {/* Historial numerado de versiones (HU-24) */}
+            <ArticleVersionsHistory
+              versions={versions}
+              loading={versionsLoading}
+              error={versionsError}
+              downloadingId={downloadingVersionId}
+              onDownload={handleDownloadVersion}
+            />
+            
             {pdfError && <Alert severity="error">{pdfError}</Alert>}
           </Stack>
         ) : null}
