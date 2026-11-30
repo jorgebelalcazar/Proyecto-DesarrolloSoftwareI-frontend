@@ -23,7 +23,7 @@ import ArticleIcon from "@mui/icons-material/Article";
 import GroupIcon from "@mui/icons-material/Group";
 import CategoryIcon from "@mui/icons-material/Category";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
-import { getArticleDetail } from "../services/articleService";
+import { getArticleDetail, getArticleVersions } from "../services/articleService";
 import ArticleVersionsHistory from "./ArticleVersionsHistory";
 
 const STATUS_CHIP_MAP = {
@@ -130,35 +130,57 @@ export default function ArticleDetailModal({ open, articleId, onClose }) {
   const [openingPdf, setOpeningPdf] = useState(false);
   const [error, setError] = useState("");
   const [pdfError, setPdfError] = useState("");
+  const [versions, setVersions] = useState([]);
+  const [versionsLoading, setVersionsLoading] = useState(false);
+  const [versionsError, setVersionsError] = useState("");
+  const [downloadingVersionId, setDownloadingVersionId] = useState(null);
 
   useEffect(() => {
-    if (!open || !articleId) return;
+  if (!open || !articleId) return;
 
-    let active = true;
-    setLoading(true);
-    setError("");
-    setPdfError("");
+  let active = true;
+  setLoading(true);
+  setVersionsLoading(true);
+  setError("");
+  setPdfError("");
+  setVersionsError("");
 
-    getArticleDetail(articleId)
-      .then((data) => {
-        if (active) setArticle(data);
-      })
-      .catch((err) => {
-        if (!active) return;
-        setArticle(null);
-        setError(
-          err.response?.data?.detail ||
-            "No se pudo cargar la ficha técnica del artículo."
-        );
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+  getArticleDetail(articleId)
+    .then((data) => {
+      if (active) setArticle(data);
+    })
+    .catch((err) => {
+      if (!active) return;
+      setArticle(null);
+      setError(
+        err.response?.data?.detail ||
+          "No se pudo cargar la ficha técnica del artículo."
+      );
+    })
+    .finally(() => {
+      if (active) setLoading(false);
+    });
 
-    return () => {
-      active = false;
-    };
-  }, [open, articleId]);
+  getArticleVersions(articleId)
+    .then((list) => {
+      if (active) setVersions(list);
+    })
+    .catch((err) => {
+      if (!active) return;
+      setVersions([]);
+      setVersionsError(
+        err.response?.data?.detail ||
+          "No se pudo cargar el historial de versiones."
+      );
+    })
+    .finally(() => {
+      if (active) setVersionsLoading(false);
+    });
+
+  return () => {
+    active = false;
+  };
+}, [open, articleId]);
 
   const orderedSigners = useMemo(() => buildOrderedSigners(article), [article]);
   const initialSignedUrl = extractSignedPdfUrl(article);
@@ -207,6 +229,39 @@ export default function ArticleDetailModal({ open, articleId, onClose }) {
       );
     } finally {
       setOpeningPdf(false);
+    }
+  };
+
+  // 👇 AQUÍ VA EL MANEJADOR DE DESCARGA DE VERSIONES (HU-24.2b)
+  const handleDownloadVersion = async (version) => {
+    if (!articleId || !version) return;
+    setDownloadingVersionId(version.id);
+    setVersionsError("");
+
+    try {
+      const freshVersions = await getArticleVersions(articleId);
+      setVersions(freshVersions);
+
+      const target =
+        freshVersions.find((v) => v.id === version.id) ||
+        freshVersions.find((v) => v.numero === version.numero) ||
+        version;
+
+      if (!target.url) {
+        setVersionsError(
+          "No se pudo generar el enlace temporal de descarga para esta versión."
+        );
+        return;
+      }
+
+      window.open(target.url, "_blank", "noopener,noreferrer");
+    } catch (err) {
+      setVersionsError(
+        err.response?.data?.detail ||
+          "Error al solicitar la URL firmada de descarga."
+      );
+    } finally {
+      setDownloadingVersionId(null);
     }
   };
 
@@ -429,16 +484,13 @@ export default function ArticleDetailModal({ open, articleId, onClose }) {
               )}
             </Box>
             
-            {/* Historial numerado de versiones PDF (HU-24) */}
+            {/* Historial numerado de versiones (HU-24) */}
             <ArticleVersionsHistory
-              versions={Array.isArray(article.versiones) ? article.versiones : []}
-              onDownload={(version) => {
-                if (version.url || version.signed_url) {
-                  window.open(version.url || version.signed_url, "_blank", "noopener,noreferrer");
-                } else {
-                  handleOpenSignedPdf();
-                }
-              }}
+              versions={versions}
+              loading={versionsLoading}
+              error={versionsError}
+              downloadingId={downloadingVersionId}
+              onDownload={handleDownloadVersion}
             />
             
             {pdfError && <Alert severity="error">{pdfError}</Alert>}

@@ -30,35 +30,13 @@ dayjs.locale("es");
 const COLOMBIA_TZ = "America/Bogota";
 
 const STAGE_CHIP_MAP = {
+  INICIAL: { label: "Inicial", color: "info" },
   POSTULACION: { label: "Postulación inicial", color: "info" },
-  INICIAL: { label: "Postulación inicial", color: "info" },
   REVISION: { label: "En revisión", color: "warning" },
   CORRECCION: { label: "Corrección", color: "secondary" },
   VERSION_FINAL: { label: "Versión final", color: "success" },
   FINAL: { label: "Versión final", color: "success" },
 };
-
-// Datos de prueba para visualizar la maqueta mientras se conecta el endpoint en HU-24.2b
-export const MOCK_ARTICLE_VERSIONS = [
-  {
-    id: 2,
-    numero_version: 2,
-    etapa: "CORRECCION",
-    nombre_archivo: "articulo_arquitectura_microservicios_v2.pdf",
-    tamano_bytes: 1845230, // ~1.76 MB
-    fecha_carga: "2026-11-29T19:45:00Z",
-    es_vigente: true,
-  },
-  {
-    id: 1,
-    numero_version: 1,
-    etapa: "POSTULACION",
-    nombre_archivo: "articulo_arquitectura_microservicios_v1.pdf",
-    tamano_bytes: 1520410, // ~1.45 MB
-    fecha_carga: "2026-11-25T14:20:00Z",
-    es_vigente: false,
-  },
-];
 
 function formatFileSize(bytes) {
   if (bytes === null || bytes === undefined || Number.isNaN(Number(bytes))) {
@@ -85,11 +63,14 @@ export default function ArticleVersionsHistory({
   onDownload,
 }) {
   const orderedVersions = [...versions].sort(
-    (a, b) => (b.numero_version ?? 0) - (a.numero_version ?? 0)
+    (a, b) =>
+      (b.numero ?? b.numero_version ?? 0) - (a.numero ?? a.numero_version ?? 0)
   );
 
   const highestVersionNumber =
-    orderedVersions.length > 0 ? orderedVersions[0].numero_version : null;
+    orderedVersions.length > 0
+      ? orderedVersions[0].numero ?? orderedVersions[0].numero_version
+      : null;
 
   return (
     <Box sx={{ width: "100%" }}>
@@ -163,19 +144,35 @@ export default function ArticleVersionsHistory({
             <TableBody>
               {orderedVersions.map((version, index) => {
                 const versionNumber =
-                  version.numero_version ?? orderedVersions.length - index;
+                  version.numero ??
+                  version.numero_version ??
+                  orderedVersions.length - index;
                 const isCurrent =
-                  typeof version.es_vigente === "boolean"
+                  typeof version.vigente === "boolean"
+                    ? version.vigente
+                    : typeof version.es_vigente === "boolean"
                     ? version.es_vigente
                     : versionNumber === highestVersionNumber;
 
-                const stageKey = (version.etapa || version.tipo_etapa || "")
+                const stageKey = (
+                  version.tipo ||
+                  version.etapa ||
+                  version.tipo_etapa ||
+                  ""
+                )
                   .toUpperCase()
                   .trim();
                 const stageConfig = STAGE_CHIP_MAP[stageKey] || {
-                  label: version.etapa || version.tipo_etapa || "Postulación",
+                  label:
+                    version.tipo_nombre ||
+                    version.etapa ||
+                    version.tipo_etapa ||
+                    "Inicial",
                   color: "default",
                 };
+                if (version.tipo_nombre && STAGE_CHIP_MAP[stageKey]) {
+                  stageConfig.label = version.tipo_nombre;
+                }
 
                 const isDownloading = downloadingId === version.id;
 
@@ -251,7 +248,9 @@ export default function ArticleVersionsHistory({
                     <TableCell>
                       <Typography variant="caption" color="text.secondary" fontWeight={500}>
                         {formatColombiaDateTime(
-                          version.fecha_carga || version.created_at
+                          version.fecha_subida ||
+                            version.fecha_carga ||
+                            version.created_at
                         )}
                       </Typography>
                     </TableCell>
