@@ -9,7 +9,6 @@ export async function updateMyProfile(profileData) {
   const payload = {
     nombres: profileData.nombres.trim(),
     apellidos: profileData.apellidos.trim(),
-    correo: profileData.correo.trim(),
     afiliacion: profileData.afiliacion.trim(),
     pais: profileData.pais.trim(),
   };

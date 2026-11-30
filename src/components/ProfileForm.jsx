@@ -263,8 +263,7 @@ export default function ProfileForm() {
                   <TextField
                     {...field}
                     fullWidth
-                    required
-                    disabled={saving}
+                    disabled
                     type="email"
                     label="Correo Electrónico"
                     error={!!errors.correo}
