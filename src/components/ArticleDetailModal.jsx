@@ -24,6 +24,7 @@ import GroupIcon from "@mui/icons-material/Group";
 import CategoryIcon from "@mui/icons-material/Category";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import { getArticleDetail } from "../services/articleService";
+import ArticleVersionsHistory from "./ArticleVersionsHistory";
 
 const STATUS_CHIP_MAP = {
   BORRADOR: { label: "Borrador", color: "default" },
@@ -427,7 +428,19 @@ export default function ArticleDetailModal({ open, articleId, onClose }) {
                 </Stack>
               )}
             </Box>
-
+            
+            {/* Historial numerado de versiones PDF (HU-24) */}
+            <ArticleVersionsHistory
+              versions={Array.isArray(article.versiones) ? article.versiones : []}
+              onDownload={(version) => {
+                if (version.url || version.signed_url) {
+                  window.open(version.url || version.signed_url, "_blank", "noopener,noreferrer");
+                } else {
+                  handleOpenSignedPdf();
+                }
+              }}
+            />
+            
             {pdfError && <Alert severity="error">{pdfError}</Alert>}
           </Stack>
         ) : null}
