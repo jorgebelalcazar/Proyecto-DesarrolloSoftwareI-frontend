@@ -27,7 +27,13 @@ import SubmitArticleForm from "./components/SubmitArticleForm.jsx";
 import { deactivateUserByAdmin } from "./services/userAdminService";
 import MyArticlesTable from "./components/MyArticlesTable.jsx";
 import ArticleDetailModal from "./components/ArticleDetailModal.jsx";
+<<<<<<< HEAD
 import MyReviewAssignments from "./components/MyReviewAssignments.jsx";
+=======
+import ArticlesCatalog from "./components/ArticlesCatalog.jsx";
+import { fetchArticles } from "./services/articlesService.js";
+import AutomaticAssignmentPanel from "./components/AutomaticAssignmentPanel.jsx";
+>>>>>>> 5fe2f3b1bb8017ea10688e4a963425dc772291fd
 import "./recovery.css";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
@@ -218,6 +224,10 @@ export default function App() {
           )
         }
       />
+    <Route
+        path="/ArticlesCatalog"
+        element={<ArticlesCatalog fetchArticles={fetchArticles} />}
+    />
 
       <Route
         path="/"
@@ -256,10 +266,17 @@ export default function App() {
                                   navigate("/mis-articulos");
                                 }else if (opcion === "Enviar nueva ponencia") {
                                   navigate("/articulos/nuevo");
+<<<<<<< HEAD
                                 } else if (opcion === "Artículos asignados") {
                                   navigate("/revisiones/asignadas");
+=======
+                                } else if (opcion === "Asignar revisores") {
+                                  navigate("/revisiones/asignacion-sugerida");
+>>>>>>> 5fe2f3b1bb8017ea10688e4a963425dc772291fd
                                 } else if (opcion === "Configuración de eventos") {
                                   navigate("/configuracion-conferencia");
+                                }else if (opcion === "Asignar revisores") {
+                                  navigate("/ArticlesCatalog");
                                 }
                               }}
                               sx={{ textTransform: "none" }}
@@ -320,7 +337,7 @@ export default function App() {
           )
         }
       />
-
+      
       <Route
         path="/articulos/nuevo"
         element={
@@ -374,7 +391,11 @@ export default function App() {
       />
 
       <Route
+<<<<<<< HEAD
         path="/revisiones/asignadas"
+=======
+        path="/revisiones/asignacion-sugerida"
+>>>>>>> 5fe2f3b1bb8017ea10688e4a963425dc772291fd
         element={
           !isAuthenticated || !user ? (
             <Navigate to="/login" replace />
@@ -383,7 +404,11 @@ export default function App() {
           ) : (
             <Box sx={{ minHeight: "100vh", bgcolor: "#f8fafc" }}>
               <Navbar />
+<<<<<<< HEAD
               <MyReviewAssignments onBack={() => navigate("/")} />
+=======
+              <AutomaticAssignmentPanel onBack={() => navigate("/")} />
+>>>>>>> 5fe2f3b1bb8017ea10688e4a963425dc772291fd
             </Box>
           )
         }
