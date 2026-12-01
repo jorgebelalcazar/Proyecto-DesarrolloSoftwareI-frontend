@@ -52,6 +52,7 @@ export default function RegisterForm() {
       password: "",
       confirmPassword: "",
       aceptaTratamientoDatos: false,
+      recaptchaToken: "",
     },
   });
 
@@ -75,6 +76,7 @@ export default function RegisterForm() {
       clave: data.password,
       confirmacion_clave: data.confirmPassword,
       acepta_tratamiento_datos: data.aceptaTratamientoDatos,
+      captcha: data.recaptchaToken,
     };
 
     try {
@@ -98,6 +100,7 @@ export default function RegisterForm() {
         type: "error",
         message: backendMsg,
       });
+      setValue("recaptchaToken", "", { shouldValidate: true });
       recaptchaRef.current?.reset();
     } finally {
       setSubmitting(false);

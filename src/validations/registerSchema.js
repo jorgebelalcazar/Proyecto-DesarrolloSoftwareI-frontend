@@ -36,6 +36,9 @@ export const registerSchema = z
     aceptaTratamientoDatos: z
       .boolean()
       .refine((acepta) => acepta, "Debes aceptar el tratamiento de datos personales"),
+    recaptchaToken: z
+      .string()
+      .min(1, "Completa la verificación CAPTCHA"),  
   })
   .refine((data) => data.password === data.confirmPassword, {
     path: ["confirmPassword"],
