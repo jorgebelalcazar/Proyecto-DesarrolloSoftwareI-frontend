@@ -21,16 +21,20 @@ export async function getMyReviewAssignments({ page = 1, status = "PENDIENTE" } 
   };
 }
 
+/** Obtiene el detalle completo de una revisión (resumen, rúbrica y evaluación entregada). */
+export async function getReviewDetail(revisionId) {
+  const { data } = await apiClient.get(`/api/revisiones/${revisionId}/`);
+  return data;
+}
+
 /** Obtiene la conferencia vigente y los criterios configurados de su rúbrica (HU-28.2a). */
 export async function getActiveConferenceRubric() {
   const { data: conferencia } = await apiClient.get(VIGENTE_CONFERENCE_ENDPOINT);
 
-  // Si ya vienen embebidos en /vigente/, los usamos directamente
   if (Array.isArray(conferencia?.criterios) && conferencia.criterios.length > 0) {
     return conferencia;
   }
 
-  // Si no, consultamos GET /api/conferencias/{id}/criterios/ (HU-22.2)
   const { data: rubricaData } = await apiClient.get(
     `/api/conferencias/${conferencia.id}/criterios/`
   );
@@ -47,4 +51,22 @@ export async function getActiveConferenceRubric() {
     ...conferencia,
     criterios,
   };
+}
+
+/**
+ * Envía y cierra definitivamente la evaluación del jurado (HU-28.2b).
+ * POST /api/revisiones/{id}/evaluar/
+ */
+export async function submitReviewEvaluation(revisionId, { calificaciones, comentarios, decision }) {
+  const payload = {
+    calificaciones: calificaciones.map((item) => ({
+      criterio: Number(item.criterio),
+      puntaje: Number(item.puntaje),
+    })),
+    comentarios: String(comentarios || "").trim(),
+    decision,
+  };
+
+  const { data } = await apiClient.post(`/api/revisiones/${revisionId}/evaluar/`, payload);
+  return data;
 }

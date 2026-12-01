@@ -11,6 +11,7 @@ import {
   Container,
   Divider,
   Paper,
+  Snackbar,
   Stack,
   Tab,
   Tabs,
@@ -55,6 +56,7 @@ export default function MyReviewAssignments({ onBack }) {
   const [error, setError] = useState("");
   const [now, setNow] = useState(() => dayjs());
   const [selectedAssignment, setSelectedAssignment] = useState(null);
+  const [successToast, setSuccessToast] = useState("");
 
   const loadAssignments = useCallback(async () => {
     setLoading(true);
@@ -168,7 +170,31 @@ export default function MyReviewAssignments({ onBack }) {
         open={Boolean(selectedAssignment)}
         assignment={selectedAssignment}
         onClose={() => setSelectedAssignment(null)}
+        onSubmitted={(result) => {
+          const articleTitle = selectedAssignment?.titulo ? ` "${selectedAssignment.titulo}"` : "";
+          const scoreText =
+            result?.puntaje_total !== undefined ? ` · Puntaje: ${result.puntaje_total} pts` : "";
+          setSelectedAssignment(null);
+          setSuccessToast(`Evaluación confirmada ${articleTitle}${scoreText}.`);
+          loadAssignments();
+        }}
       />
+
+      <Snackbar
+        open={Boolean(successToast)}
+        autoHideDuration={6000}
+        onClose={() => setSuccessToast("")}
+        anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+      >
+        <Alert
+          onClose={() => setSuccessToast("")}
+          severity="success"
+          variant="filled"
+          sx={{ width: "100%", fontWeight: 600 }}
+        >
+          {successToast}
+        </Alert>
+      </Snackbar>
     </Container>
   );
 }
