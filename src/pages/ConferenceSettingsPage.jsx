@@ -7,6 +7,7 @@ import {
   Alert, Box, Button, CircularProgress, Container, Paper, Stack, TextField, Typography,
 } from "@mui/material";
 import { apiClient, getErrorMessage } from "../services/authService.js";
+import ConferenceRubricEditor from "../components/ConferenceRubricEditor.jsx";
 
 const camposFecha = [
   ["limite_postulacion", "Límite de postulación", "datetime-local"],
@@ -46,6 +47,7 @@ function valorLocal(campo, valor) {
 
 export default function ConferenceSettingsPage() {
   const [conferenceId, setConferenceId] = useState(null);
+  const [conferenceMeta, setConferenceMeta] = useState(null);
   const [mensaje, setMensaje] = useState(null);
   const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm({
     resolver: zodResolver(esquema),
@@ -56,6 +58,11 @@ export default function ConferenceSettingsPage() {
     apiClient.get("/api/conferencias/vigente/")
       .then(({ data }) => {
         setConferenceId(data.id);
+        setConferenceMeta({
+          id: data.id,
+          nombre: data.nombre,
+          limite_postulacion: data.limite_postulacion,
+        });
         reset({ nombre: data.nombre, ...Object.fromEntries(camposFecha.map(([campo]) => [campo, valorLocal(campo, data[campo])])) });
       })
       .catch((error) => {
@@ -74,6 +81,11 @@ export default function ConferenceSettingsPage() {
         ? await apiClient.put(`/api/conferencias/${conferenceId}/`, datos)
         : await apiClient.post("/api/conferencias/", datos);
       setConferenceId(respuesta.data.id);
+      setConferenceMeta({
+        id: respuesta.data.id,
+        nombre: respuesta.data.nombre,
+        limite_postulacion: respuesta.data.limite_postulacion,
+      });
       setMensaje({ tipo: "success", texto: "El calendario de la conferencia quedó guardado." });
     } catch (error) {
       const errores = error.response?.data;
@@ -104,6 +116,14 @@ export default function ConferenceSettingsPage() {
           </Box>
         </Stack>
       </Paper>
+
+      {conferenceMeta?.id && (
+        <ConferenceRubricEditor
+          conferenciaId={conferenceMeta.id}
+          conferenciaNombre={conferenceMeta.nombre}
+          limitePostulacion={conferenceMeta.limite_postulacion}
+        />
+      )}
     </Container>
   );
 }

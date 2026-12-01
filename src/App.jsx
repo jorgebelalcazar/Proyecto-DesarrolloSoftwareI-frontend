@@ -27,20 +27,17 @@ import SubmitArticleForm from "./components/SubmitArticleForm.jsx";
 import { deactivateUserByAdmin } from "./services/userAdminService";
 import MyArticlesTable from "./components/MyArticlesTable.jsx";
 import ArticleDetailModal from "./components/ArticleDetailModal.jsx";
-<<<<<<< HEAD
 import MyReviewAssignments from "./components/MyReviewAssignments.jsx";
-=======
 import ArticlesCatalog from "./components/ArticlesCatalog.jsx";
 import { fetchArticles } from "./services/articlesService.js";
 import AutomaticAssignmentPanel from "./components/AutomaticAssignmentPanel.jsx";
->>>>>>> 5fe2f3b1bb8017ea10688e4a963425dc772291fd
 import "./recovery.css";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 
 const MENUS_POR_ROL = {
   AUTOR: ["Mis artículos", "Enviar nueva ponencia", "Estado de evaluaciones"],
-  COMITE: ["Artículos asignados", "Evaluaciones pendientes", "Asignar revisores"],
+  COMITE: ["Artículos asignados", "Evaluaciones pendientes", "Asignar revisores", "Catálogo de artículos"],
   ADMIN: ["Gestión de usuarios", "Configuración de eventos", "Reportes globales"],
 };
 
@@ -184,9 +181,21 @@ export default function App() {
 
   return (
     <Routes>
-      <Route path="/configuracion-conferencia" element={
-        !isAuthenticated || !user ? <Navigate to="/login" replace /> : hasActiveRole(["ADMIN", "COMITE"]) ? <><Navbar /><ConferenceSettingsPage /></> : <Navigate to="/" replace />
-      } />
+      <Route
+        path="/configuracion-conferencia"
+        element={
+          !isAuthenticated || !user ? (
+            <Navigate to="/login" replace />
+          ) : hasActiveRole(["ADMIN", "COMITE"]) ? (
+            <>
+              <Navbar />
+              <ConferenceSettingsPage />
+            </>
+          ) : (
+            <Navigate to="/" replace />
+          )
+        }
+      />
       <Route
         path="/recuperacion"
         element={
@@ -224,10 +233,10 @@ export default function App() {
           )
         }
       />
-    <Route
+      <Route
         path="/ArticlesCatalog"
         element={<ArticlesCatalog fetchArticles={fetchArticles} />}
-    />
+      />
 
       <Route
         path="/"
@@ -264,19 +273,19 @@ export default function App() {
                               onClick={() => {
                                 if (opcion === "Mis artículos") {
                                   navigate("/mis-articulos");
-                                }else if (opcion === "Enviar nueva ponencia") {
+                                } else if (opcion === "Enviar nueva ponencia") {
                                   navigate("/articulos/nuevo");
-<<<<<<< HEAD
-                                } else if (opcion === "Artículos asignados") {
+                                } else if (
+                                  opcion === "Artículos asignados" ||
+                                  opcion === "Evaluaciones pendientes"
+                                ) {
                                   navigate("/revisiones/asignadas");
-=======
                                 } else if (opcion === "Asignar revisores") {
                                   navigate("/revisiones/asignacion-sugerida");
->>>>>>> 5fe2f3b1bb8017ea10688e4a963425dc772291fd
+                                } else if (opcion === "Catálogo de artículos") {
+                                  navigate("/ArticlesCatalog");
                                 } else if (opcion === "Configuración de eventos") {
                                   navigate("/configuracion-conferencia");
-                                }else if (opcion === "Asignar revisores") {
-                                  navigate("/ArticlesCatalog");
                                 }
                               }}
                               sx={{ textTransform: "none" }}
@@ -337,7 +346,7 @@ export default function App() {
           )
         }
       />
-      
+
       <Route
         path="/articulos/nuevo"
         element={
@@ -353,18 +362,18 @@ export default function App() {
       />
 
       <Route
-          path="/articulos/:id/editar"
-          element={
-            !isAuthenticated || !user ? (
-              <Navigate to="/login" replace />
-            ) : (
-              <Box sx={{ minHeight: "100vh", bgcolor: "#f8fafc" }}>
-                <Navbar />
-                <SubmitArticleForm onCancel={() => navigate("/mis-articulos")} />
-              </Box>
-            )
-          }
-        />      
+        path="/articulos/:id/editar"
+        element={
+          !isAuthenticated || !user ? (
+            <Navigate to="/login" replace />
+          ) : (
+            <Box sx={{ minHeight: "100vh", bgcolor: "#f8fafc" }}>
+              <Navbar />
+              <SubmitArticleForm onCancel={() => navigate("/mis-articulos")} />
+            </Box>
+          )
+        }
+      />
 
       <Route
         path="/mis-articulos"
@@ -391,11 +400,7 @@ export default function App() {
       />
 
       <Route
-<<<<<<< HEAD
         path="/revisiones/asignadas"
-=======
-        path="/revisiones/asignacion-sugerida"
->>>>>>> 5fe2f3b1bb8017ea10688e4a963425dc772291fd
         element={
           !isAuthenticated || !user ? (
             <Navigate to="/login" replace />
@@ -404,11 +409,23 @@ export default function App() {
           ) : (
             <Box sx={{ minHeight: "100vh", bgcolor: "#f8fafc" }}>
               <Navbar />
-<<<<<<< HEAD
               <MyReviewAssignments onBack={() => navigate("/")} />
-=======
+            </Box>
+          )
+        }
+      />
+
+      <Route
+        path="/revisiones/asignacion-sugerida"
+        element={
+          !isAuthenticated || !user ? (
+            <Navigate to="/login" replace />
+          ) : !hasActiveRole("COMITE") ? (
+            <Navigate to="/" replace />
+          ) : (
+            <Box sx={{ minHeight: "100vh", bgcolor: "#f8fafc" }}>
+              <Navbar />
               <AutomaticAssignmentPanel onBack={() => navigate("/")} />
->>>>>>> 5fe2f3b1bb8017ea10688e4a963425dc772291fd
             </Box>
           )
         }
