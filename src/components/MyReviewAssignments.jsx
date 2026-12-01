@@ -11,6 +11,7 @@ import {
   Container,
   Divider,
   Paper,
+  Snackbar,
   Stack,
   Tab,
   Tabs,
@@ -18,9 +19,11 @@ import {
 } from "@mui/material";
 import AssignmentIcon from "@mui/icons-material/Assignment";
 import DownloadIcon from "@mui/icons-material/Download";
+import RateReviewIcon from "@mui/icons-material/RateReview";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import ScheduleIcon from "@mui/icons-material/Schedule";
 import { getMyReviewAssignments } from "../services/reviewService";
+import ReviewEvaluationDialog from "./ReviewEvaluationDialog";
 
 const STATUS_TABS = [
   { value: "PENDIENTE", label: "Pendientes" },
@@ -52,6 +55,8 @@ export default function MyReviewAssignments({ onBack }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [now, setNow] = useState(() => dayjs());
+  const [selectedAssignment, setSelectedAssignment] = useState(null);
+  const [successToast, setSuccessToast] = useState("");
 
   const loadAssignments = useCallback(async () => {
     setLoading(true);
@@ -121,6 +126,7 @@ export default function MyReviewAssignments({ onBack }) {
                   const timeLeft = remainingTime(assignment.fecha_limite, now);
                   const expired = timeLeft === "Plazo vencido";
                   const canDownload = Boolean(assignment.url_pdf);
+                  const isCompleted = status === "COMPLETADA";
                   return (
                     <Card key={assignment.id} variant="outlined" sx={{ height: "100%", borderRadius: 2.5, display: "flex", flexDirection: "column" }}>
                       <CardContent sx={{ display: "flex", flexDirection: "column", gap: 1.5, height: "100%" }}>
@@ -133,7 +139,20 @@ export default function MyReviewAssignments({ onBack }) {
                           <Stack direction="row" spacing={1} alignItems="center"><ScheduleIcon color={expired ? "error" : "primary"} fontSize="small" /><Box><Typography variant="caption" color="text.secondary">Fecha límite: {formatDeadline(assignment.fecha_limite)}</Typography><Typography variant="body2" fontWeight={700} color={expired ? "error.main" : "text.primary"}>{timeLeft}</Typography></Box></Stack>
                         </Paper>
                         <Box sx={{ flexGrow: 1 }} />
-                        <Button component={canDownload ? "a" : "button"} href={canDownload ? assignment.url_pdf : undefined} download={canDownload ? "" : undefined} target={canDownload ? "_blank" : undefined} rel={canDownload ? "noreferrer" : undefined} disabled={!canDownload} variant="contained" startIcon={<DownloadIcon />} fullWidth sx={{ textTransform: "none" }}>Descargar PDF</Button>
+                        <Stack spacing={1}>
+                          <Button
+                            variant="contained"
+                            color={isCompleted ? "success" : "primary"}
+                            startIcon={<RateReviewIcon />}
+                            disabled={!isCompleted && expired}
+                            onClick={() => setSelectedAssignment(assignment)}
+                            fullWidth
+                            sx={{ textTransform: "none" }}
+                          >
+                            {isCompleted ? "Ver evaluación" : "Evaluar artículo"}
+                          </Button>
+                          <Button component={canDownload ? "a" : "button"} href={canDownload ? assignment.url_pdf : undefined} download={canDownload ? "" : undefined} target={canDownload ? "_blank" : undefined} rel={canDownload ? "noreferrer" : undefined} disabled={!canDownload} variant="outlined" startIcon={<DownloadIcon />} fullWidth sx={{ textTransform: "none" }}>Descargar PDF</Button>
+                        </Stack>
                         {!canDownload && <Typography variant="caption" color="text.secondary" align="center">El PDF no está disponible temporalmente.</Typography>}
                       </CardContent>
                     </Card>
@@ -146,6 +165,36 @@ export default function MyReviewAssignments({ onBack }) {
           </Stack>
         </CardContent>
       </Card>
+
+      <ReviewEvaluationDialog
+        open={Boolean(selectedAssignment)}
+        assignment={selectedAssignment}
+        onClose={() => setSelectedAssignment(null)}
+        onSubmitted={(result) => {
+          const articleTitle = selectedAssignment?.titulo ? ` "${selectedAssignment.titulo}"` : "";
+          const scoreText =
+            result?.puntaje_total !== undefined ? ` · Puntaje: ${result.puntaje_total} pts` : "";
+          setSelectedAssignment(null);
+          setSuccessToast(`Evaluación confirmada ${articleTitle}${scoreText}.`);
+          loadAssignments();
+        }}
+      />
+
+      <Snackbar
+        open={Boolean(successToast)}
+        autoHideDuration={6000}
+        onClose={() => setSuccessToast("")}
+        anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+      >
+        <Alert
+          onClose={() => setSuccessToast("")}
+          severity="success"
+          variant="filled"
+          sx={{ width: "100%", fontWeight: 600 }}
+        >
+          {successToast}
+        </Alert>
+      </Snackbar>
     </Container>
   );
 }
