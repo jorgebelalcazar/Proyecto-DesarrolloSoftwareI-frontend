@@ -25,6 +25,7 @@ import CategoryIcon from "@mui/icons-material/Category";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import { getArticleDetail, getArticleVersions } from "../services/articleService";
 import ArticleVersionsHistory from "./ArticleVersionsHistory";
+import VerdictFeedback from "./VerdictFeedback";
 
 const STATUS_CHIP_MAP = {
   BORRADOR: { label: "Borrador", color: "default" },
@@ -416,6 +417,8 @@ export default function ArticleDetailModal({ open, articleId, onClose }) {
                 </Typography>
               )}
             </Box>
+
+            <VerdictFeedback feedback={article.retroalimentacion} />
 
             {/* Lista ordenada de firmantes */}
             <Box>
