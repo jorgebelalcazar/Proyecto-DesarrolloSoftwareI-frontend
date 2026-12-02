@@ -31,6 +31,7 @@ import MyReviewAssignments from "./components/MyReviewAssignments.jsx";
 import ArticlesCatalog from "./components/ArticlesCatalog.jsx";
 import { fetchArticles } from "./services/articlesService.js";
 import AutomaticAssignmentPanel from "./components/AutomaticAssignmentPanel.jsx";
+import ArbitrationConsolidation from "./components/ArbitrationConsolidation.jsx";
 import "./recovery.css";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
@@ -235,7 +236,18 @@ export default function App() {
       />
       <Route
         path="/ArticlesCatalog"
-        element={<ArticlesCatalog fetchArticles={fetchArticles} />}
+        element={
+          !isAuthenticated || !user ? (
+            <Navigate to="/login" replace />
+          ) : !hasActiveRole(["ADMIN", "COMITE"]) ? (
+            <Navigate to="/" replace />
+          ) : (
+            <Box sx={{ minHeight: "100vh", bgcolor: "#f8fafc" }}>
+              <Navbar />
+              <ArticlesCatalog fetchArticles={fetchArticles} onViewVerdict={(article) => navigate(`/articulos/${article.id}/consolidado`)} />
+            </Box>
+          )
+        }
       />
 
       <Route
@@ -426,6 +438,22 @@ export default function App() {
             <Box sx={{ minHeight: "100vh", bgcolor: "#f8fafc" }}>
               <Navbar />
               <AutomaticAssignmentPanel onBack={() => navigate("/")} />
+            </Box>
+          )
+        }
+      />
+
+      <Route
+        path="/articulos/:id/consolidado"
+        element={
+          !isAuthenticated || !user ? (
+            <Navigate to="/login" replace />
+          ) : !hasActiveRole("COMITE") ? (
+            <Navigate to="/" replace />
+          ) : (
+            <Box sx={{ minHeight: "100vh", bgcolor: "#f8fafc" }}>
+              <Navbar />
+              <ArbitrationConsolidation />
             </Box>
           )
         }

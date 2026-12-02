@@ -2,6 +2,7 @@ import { useState } from "react";
 import SearchIcon from "@mui/icons-material/Search";
 import RestartAltIcon from "@mui/icons-material/RestartAlt";
 import PersonAddAlt1Icon from "@mui/icons-material/PersonAddAlt1";
+import GavelIcon from "@mui/icons-material/Gavel";
 import {
   Alert,
   Box,
@@ -72,7 +73,7 @@ function normalizeArticle(article) {
  * Committee/admin article catalog. The fetcher can be swapped in tests or
  * previews; the real page uses Axios through articlesService.
  */
-export default function ArticlesCatalog({ fetchArticles }) {
+export default function ArticlesCatalog({ fetchArticles, onViewVerdict }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const [draftFilters, setDraftFilters] = useState(() => filtersFromSearchParams(searchParams));
   const [articles, setArticles] = useState([]);
@@ -280,6 +281,7 @@ export default function ArticlesCatalog({ fetchArticles }) {
                 ) : (
                   articles.map((article) => {
                     const esAsignable = ["POSTULADO", "EN_REVISION"].includes(article.estado);
+                    const hasVerdict = ["APROBADO", "RECHAZADO"].includes(article.estado);
                     return (
                       <TableRow key={article.id} hover>
                         <TableCell>{article.titulo}</TableCell>
@@ -301,6 +303,17 @@ export default function ArticlesCatalog({ fetchArticles }) {
                               ? "Reasignar jurados"
                               : "Asignar jurados"}
                           </Button>
+                          {hasVerdict && onViewVerdict && (
+                            <Button
+                              size="small"
+                              variant="text"
+                              startIcon={<GavelIcon />}
+                              onClick={() => onViewVerdict(article)}
+                              sx={{ textTransform: "none", ml: 1 }}
+                            >
+                              Ver dictamen
+                            </Button>
+                          )}
                         </TableCell>
                       </TableRow>
                     );
