@@ -439,21 +439,21 @@ export default function App() {
             )
           }
           />
-        <Route
-            path="/revisiones/asignacion-sugerida"
-            element={
-              !isAuthenticated || !user ? (
-                <Navigate to="/login" replace />
-              ) : !hasActiveRole("COMITE") ? (
-                <Navigate to="/" replace />
-              ) : (
-                <Box sx={{ minHeight: "100vh", bgcolor: "#f8fafc" }}>
-                  <Navbar />
-                  <AutomaticAssignmentPanel />
-                </Box>
-              )
-            }
-            />
+          <Route
+          path="/revisiones/asignacion-sugerida"
+          element={
+            !isAuthenticated || !user ? (
+              <Navigate to="/login" replace />
+            ) : !hasActiveRole("COMITE") ? (
+              <Navigate to="/" replace />
+            ) : (
+              <Box sx={{ minHeight: "100vh", bgcolor: "#f8fafc" }}>
+                <Navbar />
+                <AutomaticAssignmentPanel onBack={() => navigate("/")} />
+              </Box>
+            )
+          }
+        />
           <Route
                 path="/articulos/:id/consolidado"
                 element={
