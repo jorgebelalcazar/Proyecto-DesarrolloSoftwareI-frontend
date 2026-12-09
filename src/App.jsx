@@ -29,13 +29,18 @@ import MyArticlesTable from "./components/MyArticlesTable.jsx";
 import ArticleDetailModal from "./components/ArticleDetailModal.jsx";
 import MyReviewAssignments from "./components/MyReviewAssignments.jsx";
 import PresentationApprovalPage from "./components/PresentationApprovalPage.jsx";
+import ArticlesCatalog from "./components/ArticlesCatalog.jsx";
+import { fetchArticles } from "./services/articlesService.js";
+import AutomaticAssignmentPanel from "./components/AutomaticAssignmentPanel.jsx";
+import ArbitrationConsolidation from "./components/ArbitrationConsolidation.jsx";
+import CorrectedVersionDeliveryPanel from "./components/CorrectedVersionDeliveryPanel.jsx";
 import "./recovery.css";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 
 const MENUS_POR_ROL = {
   AUTOR: ["Mis artículos", "Enviar nueva ponencia", "Estado de evaluaciones"],
-  COMITE: ["Artículos asignados", "Evaluaciones pendientes", "Asignar revisores"],
+  COMITE: ["Artículos asignados","Evaluaciones pendientes","Asignar revisores","Catálogo de artículos"],
   ADMIN: ["Gestión de usuarios", "Configuración de eventos", "Reportes globales"],
 };
 
@@ -255,10 +260,17 @@ export default function App() {
                               onClick={() => {
                                 if (opcion === "Mis artículos") {
                                   navigate("/mis-articulos");
-                                }else if (opcion === "Enviar nueva ponencia") {
+                                } else if (opcion === "Enviar nueva ponencia") {
                                   navigate("/articulos/nuevo");
-                                } else if (opcion === "Artículos asignados") {
+                                } else if (
+                                  opcion === "Artículos asignados" ||
+                                  opcion === "Evaluaciones pendientes"
+                                ) {
                                   navigate("/revisiones/asignadas");
+                                } else if (opcion === "Asignar revisores") {
+                                  navigate("/revisiones/asignacion-sugerida");
+                                } else if (opcion === "Catálogo de artículos") {
+                                  navigate("/ArticlesCatalog");
                                 } else if (opcion === "Configuración de eventos") {
                                   navigate("/configuracion-conferencia");
                                 }
@@ -363,6 +375,9 @@ export default function App() {
                 onNewArticle={() => navigate("/articulos/nuevo")}
                 onSelectArticle={(article) => setSelectedArticleId(article.id)}
                 onEditArticle={(article) => navigate(`/articulos/${article.id}/editar`)}
+                onDeliverCorrection={(article) =>
+                  navigate(`/articulos/${article.id}/version-corregida`)
+                }
               />
               <ArticleDetailModal
                 open={Boolean(selectedArticleId)}
@@ -404,6 +419,71 @@ export default function App() {
           )
         }
       />
+        <Route
+          path="/ArticlesCatalog"
+          element={
+            !isAuthenticated || !user ? (
+              <Navigate to="/login" replace />
+            ) : !hasActiveRole(["ADMIN", "COMITE"]) ? (
+              <Navigate to="/" replace />
+            ) : (
+              <Box sx={{ minHeight: "100vh", bgcolor: "#f8fafc" }}>
+                <Navbar />
+                <ArticlesCatalog
+                  fetchArticles={fetchArticles}
+                  onViewVerdict={(article) =>
+                    navigate(`/articulos/${article.id}/consolidado`)
+                  }
+                />
+              </Box>
+            )
+          }
+          />
+        <Route
+            path="/revisiones/asignacion-sugerida"
+            element={
+              !isAuthenticated || !user ? (
+                <Navigate to="/login" replace />
+              ) : !hasActiveRole("COMITE") ? (
+                <Navigate to="/" replace />
+              ) : (
+                <Box sx={{ minHeight: "100vh", bgcolor: "#f8fafc" }}>
+                  <Navbar />
+                  <AutomaticAssignmentPanel />
+                </Box>
+              )
+            }
+            />
+          <Route
+                path="/articulos/:id/consolidado"
+                element={
+                  !isAuthenticated || !user ? (
+                    <Navigate to="/login" replace />
+                  ) : !hasActiveRole(["ADMIN", "COMITE"]) ? (
+                    <Navigate to="/" replace />
+                  ) : (
+                    <Box sx={{ minHeight: "100vh", bgcolor: "#f8fafc" }}>
+                      <Navbar />
+                      <ArbitrationConsolidation />
+                    </Box>
+                  )
+                }
+              />
+          <Route
+            path="/articulos/:id/version-corregida"
+            element={
+              !isAuthenticated || !user ? (
+                <Navigate to="/login" replace />
+              ) : (
+                <Box sx={{ minHeight: "100vh", bgcolor: "#f8fafc" }}>
+                  <Navbar />
+                  <CorrectedVersionDeliveryPanel
+                    onBack={() => navigate("/mis-articulos")}
+                  />
+                </Box>
+              )
+            }
+          />
       <Route
         path="*"
         element={<Navigate to={isAuthenticated ? "/" : "/login"} replace />}
