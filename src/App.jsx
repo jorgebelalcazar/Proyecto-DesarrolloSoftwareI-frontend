@@ -38,8 +38,8 @@ import CorrectedVersionDeliveryPanel from "./components/CorrectedVersionDelivery
 const API_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 
 const MENUS_POR_ROL = {
-  AUTOR: ["Mis artículos", "Enviar nueva ponencia", "Estado de evaluaciones"],
-  COMITE: ["Artículos asignados", "Evaluaciones pendientes", "Asignar revisores", "Catálogo de artículos"],
+  AUTOR: ["Mis artículos", "Crear nuevo artículo", "Estado de evaluaciones"],
+  COMITE: ["Artículos asignados", "Asignar revisores", "Catálogo de artículos"],
   ADMIN: ["Gestión de usuarios", "Configuración de eventos", "Reportes globales"],
 };
 
@@ -286,12 +286,9 @@ export default function App() {
                               onClick={() => {
                                 if (opcion === "Mis artículos") {
                                   navigate("/mis-articulos");
-                                } else if (opcion === "Enviar nueva ponencia") {
+                                } else if (opcion === "Crear nuevo artículo") {
                                   navigate("/articulos/nuevo");
-                                } else if (
-                                  opcion === "Artículos asignados" ||
-                                  opcion === "Evaluaciones pendientes"
-                                ) {
+                                } else if (opcion === "Artículos asignados") {
                                   navigate("/revisiones/asignadas");
                                 } else if (opcion === "Asignar revisores") {
                                   navigate("/revisiones/asignacion-sugerida");
