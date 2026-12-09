@@ -33,6 +33,7 @@ import PictureAsPdfIcon from "@mui/icons-material/PictureAsPdf";
 import ArticleIcon from "@mui/icons-material/Article";
 import ReplaceInitialPdfDialog from "./ReplaceInitialPdfDialog";
 import { getMyArticles, getThematicLines } from "../services/articleService";
+import AssignmentTurnedInIcon from "@mui/icons-material/AssignmentTurnedIn";
 
 const LINEAS_TEMATICAS_BASE = [
   { id: 1, nombre: "Sistemas Inteligentes" },
@@ -46,6 +47,7 @@ const ESTADOS_ARTICULO = [
   { value: "POSTULADO", label: "Postulado", color: "info" },
   { value: "EN_REVISION", label: "En revisión", color: "warning" },
   { value: "APROBADO", label: "Aprobado", color: "success" },
+  { value: "CON_AVAL_PRESENTACION", label: "Con aval de presentación", color: "success" },
   { value: "RECHAZADO", label: "Rechazado", color: "error" },
   { value: "DESHABILITADO", label: "Deshabilitado", color: "default" },
 ];
@@ -89,6 +91,7 @@ export default function MyArticlesTable({
   onNewArticle,
   onSelectArticle,
   onEditArticle,
+  onDeliverCorrection,
 }) {
   const [articles, setArticles] = useState([]);
   const [thematicLines, setThematicLines] = useState(LINEAS_TEMATICAS_BASE);
@@ -416,6 +419,7 @@ export default function MyArticlesTable({
                                   <PictureAsPdfIcon fontSize="small" />
                                 </IconButton>
                               </Tooltip>
+
                               {onEditArticle && (
                                 <Tooltip title="Editar metadatos del artículo">
                                   <span>
@@ -434,6 +438,22 @@ export default function MyArticlesTable({
                                   </span>
                                 </Tooltip>
                               )}
+
+                              {onDeliverCorrection &&
+                                ["APROBADO", "CON_AVAL_PRESENTACION"].includes(
+                                  String(article.estado || "").toUpperCase()
+                                ) && (
+                                  <Tooltip title="Entregar versión corregida y ver observaciones">
+                                    <IconButton
+                                      size="small"
+                                      color="success"
+                                      aria-label={`Entregar versión corregida de ${article.titulo}`}
+                                      onClick={() => onDeliverCorrection(article)}
+                                    >
+                                      <AssignmentTurnedInIcon fontSize="small" />
+                                    </IconButton>
+                                  </Tooltip>
+                                )}
 
                               <Tooltip title="Ver detalle del artículo">
                                 <IconButton

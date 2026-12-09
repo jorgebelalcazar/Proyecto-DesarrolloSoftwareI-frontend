@@ -33,6 +33,7 @@ import { fetchArticles } from "./services/articlesService.js";
 import AutomaticAssignmentPanel from "./components/AutomaticAssignmentPanel.jsx";
 import ArbitrationConsolidation from "./components/ArbitrationConsolidation.jsx";
 import "./recovery.css";
+import CorrectedVersionDeliveryPanel from "./components/CorrectedVersionDeliveryPanel.jsx";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 
@@ -400,6 +401,9 @@ export default function App() {
                 onNewArticle={() => navigate("/articulos/nuevo")}
                 onSelectArticle={(article) => setSelectedArticleId(article.id)}
                 onEditArticle={(article) => navigate(`/articulos/${article.id}/editar`)}
+                onDeliverCorrection={(article) =>
+                  navigate(`/articulos/${article.id}/version-corregida`)
+                }
               />
               <ArticleDetailModal
                 open={Boolean(selectedArticleId)}
@@ -463,6 +467,21 @@ export default function App() {
         path="*"
         element={<Navigate to={isAuthenticated ? "/" : "/login"} replace />}
       />
+
+      <Route
+        path="/articulos/:id/version-corregida"
+        element={
+          !isAuthenticated || !user ? (
+            <Navigate to="/login" replace />
+          ) : (
+            <Box sx={{ minHeight: "100vh", bgcolor: "#f8fafc" }}>
+              <Navbar />
+              <CorrectedVersionDeliveryPanel onBack={() => navigate("/mis-articulos")} />
+            </Box>
+          )
+        }
+      />
+
     </Routes>
   );
 }
