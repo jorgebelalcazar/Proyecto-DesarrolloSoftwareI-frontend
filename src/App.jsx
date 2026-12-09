@@ -28,18 +28,14 @@ import { deactivateUserByAdmin } from "./services/userAdminService";
 import MyArticlesTable from "./components/MyArticlesTable.jsx";
 import ArticleDetailModal from "./components/ArticleDetailModal.jsx";
 import MyReviewAssignments from "./components/MyReviewAssignments.jsx";
-import ArticlesCatalog from "./components/ArticlesCatalog.jsx";
-import { fetchArticles } from "./services/articlesService.js";
-import AutomaticAssignmentPanel from "./components/AutomaticAssignmentPanel.jsx";
-import ArbitrationConsolidation from "./components/ArbitrationConsolidation.jsx";
+import PresentationApprovalPage from "./components/PresentationApprovalPage.jsx";
 import "./recovery.css";
-import CorrectedVersionDeliveryPanel from "./components/CorrectedVersionDeliveryPanel.jsx";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 
 const MENUS_POR_ROL = {
-  AUTOR: ["Mis artículos", "Crear nuevo artículo", "Estado de evaluaciones"],
-  COMITE: ["Artículos asignados", "Asignar revisores", "Catálogo de artículos"],
+  AUTOR: ["Mis artículos", "Enviar nueva ponencia", "Estado de evaluaciones"],
+  COMITE: ["Artículos asignados", "Evaluaciones pendientes", "Asignar revisores"],
   ADMIN: ["Gestión de usuarios", "Configuración de eventos", "Reportes globales"],
 };
 
@@ -183,21 +179,9 @@ export default function App() {
 
   return (
     <Routes>
-      <Route
-        path="/configuracion-conferencia"
-        element={
-          !isAuthenticated || !user ? (
-            <Navigate to="/login" replace />
-          ) : hasActiveRole(["ADMIN", "COMITE"]) ? (
-            <>
-              <Navbar />
-              <ConferenceSettingsPage />
-            </>
-          ) : (
-            <Navigate to="/" replace />
-          )
-        }
-      />
+      <Route path="/configuracion-conferencia" element={
+        !isAuthenticated || !user ? <Navigate to="/login" replace /> : hasActiveRole(["ADMIN", "COMITE"]) ? <><Navbar /><ConferenceSettingsPage /></> : <Navigate to="/" replace />
+      } />
       <Route
         path="/recuperacion"
         element={
@@ -232,21 +216,6 @@ export default function App() {
               setMostrarRegistro={setMostrarRegistro}
               startSession={startSession}
             />
-          )
-        }
-      />
-      <Route
-        path="/ArticlesCatalog"
-        element={
-          !isAuthenticated || !user ? (
-            <Navigate to="/login" replace />
-          ) : !hasActiveRole(["ADMIN", "COMITE"]) ? (
-            <Navigate to="/" replace />
-          ) : (
-            <Box sx={{ minHeight: "100vh", bgcolor: "#f8fafc" }}>
-              <Navbar />
-              <ArticlesCatalog fetchArticles={fetchArticles} onViewVerdict={(article) => navigate(`/articulos/${article.id}/consolidado`)} />
-            </Box>
           )
         }
       />
@@ -286,14 +255,10 @@ export default function App() {
                               onClick={() => {
                                 if (opcion === "Mis artículos") {
                                   navigate("/mis-articulos");
-                                } else if (opcion === "Crear nuevo artículo") {
+                                }else if (opcion === "Enviar nueva ponencia") {
                                   navigate("/articulos/nuevo");
                                 } else if (opcion === "Artículos asignados") {
                                   navigate("/revisiones/asignadas");
-                                } else if (opcion === "Asignar revisores") {
-                                  navigate("/revisiones/asignacion-sugerida");
-                                } else if (opcion === "Catálogo de artículos") {
-                                  navigate("/ArticlesCatalog");
                                 } else if (opcion === "Configuración de eventos") {
                                   navigate("/configuracion-conferencia");
                                 }
@@ -372,18 +337,18 @@ export default function App() {
       />
 
       <Route
-        path="/articulos/:id/editar"
-        element={
-          !isAuthenticated || !user ? (
-            <Navigate to="/login" replace />
-          ) : (
-            <Box sx={{ minHeight: "100vh", bgcolor: "#f8fafc" }}>
-              <Navbar />
-              <SubmitArticleForm onCancel={() => navigate("/mis-articulos")} />
-            </Box>
-          )
-        }
-      />
+          path="/articulos/:id/editar"
+          element={
+            !isAuthenticated || !user ? (
+              <Navigate to="/login" replace />
+            ) : (
+              <Box sx={{ minHeight: "100vh", bgcolor: "#f8fafc" }}>
+                <Navbar />
+                <SubmitArticleForm onCancel={() => navigate("/mis-articulos")} />
+              </Box>
+            )
+          }
+        />      
 
       <Route
         path="/mis-articulos"
@@ -398,9 +363,6 @@ export default function App() {
                 onNewArticle={() => navigate("/articulos/nuevo")}
                 onSelectArticle={(article) => setSelectedArticleId(article.id)}
                 onEditArticle={(article) => navigate(`/articulos/${article.id}/editar`)}
-                onDeliverCorrection={(article) =>
-                  navigate(`/articulos/${article.id}/version-corregida`)
-                }
               />
               <ArticleDetailModal
                 open={Boolean(selectedArticleId)}
@@ -427,9 +389,8 @@ export default function App() {
           )
         }
       />
-
       <Route
-        path="/revisiones/asignacion-sugerida"
+        path="/revisiones/:articleId/aval-presentacion"
         element={
           !isAuthenticated || !user ? (
             <Navigate to="/login" replace />
@@ -438,47 +399,15 @@ export default function App() {
           ) : (
             <Box sx={{ minHeight: "100vh", bgcolor: "#f8fafc" }}>
               <Navbar />
-              <AutomaticAssignmentPanel onBack={() => navigate("/")} />
+              <PresentationApprovalPage />
             </Box>
           )
         }
       />
-
-      <Route
-        path="/articulos/:id/consolidado"
-        element={
-          !isAuthenticated || !user ? (
-            <Navigate to="/login" replace />
-          ) : !hasActiveRole("COMITE") ? (
-            <Navigate to="/" replace />
-          ) : (
-            <Box sx={{ minHeight: "100vh", bgcolor: "#f8fafc" }}>
-              <Navbar />
-              <ArbitrationConsolidation />
-            </Box>
-          )
-        }
-      />
-
       <Route
         path="*"
         element={<Navigate to={isAuthenticated ? "/" : "/login"} replace />}
       />
-
-      <Route
-        path="/articulos/:id/version-corregida"
-        element={
-          !isAuthenticated || !user ? (
-            <Navigate to="/login" replace />
-          ) : (
-            <Box sx={{ minHeight: "100vh", bgcolor: "#f8fafc" }}>
-              <Navbar />
-              <CorrectedVersionDeliveryPanel onBack={() => navigate("/mis-articulos")} />
-            </Box>
-          )
-        }
-      />
-
     </Routes>
   );
 }
