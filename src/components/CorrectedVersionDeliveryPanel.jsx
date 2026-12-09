@@ -24,6 +24,7 @@ import PictureAsPdfIcon from "@mui/icons-material/PictureAsPdf";
 import RateReviewIcon from "@mui/icons-material/RateReview";
 import { getArticleDetail, getArticleVersions } from "../services/articleService";
 import VerdictFeedback from "./VerdictFeedback";
+import CorrectedVersionDropzone from "./CorrectedVersionDropzone";
 
 function formatDateTime(dateString) {
   if (!dateString) return "No registrada";
@@ -347,7 +348,7 @@ export default function CorrectedVersionDeliveryPanel({
                     </Paper>
                   )}
 
-                  {/* Zona de carga Drag & Drop (se conecta en HU-30.2b) */}
+                  {/* Zona de carga Drag & Drop (HU-30.2b) */}
                   <Card
                     elevation={0}
                     sx={{
@@ -365,21 +366,12 @@ export default function CorrectedVersionDeliveryPanel({
                           onUploaded: loadDeliveryData,
                         })
                       ) : (
-                        <Stack spacing={1.5}>
-                          <Typography
-                            variant="subtitle1"
-                            fontWeight={700}
-                            color="#1d3150"
-                          >
-                            Cargar PDF Corregido
-                          </Typography>
-                          <Typography variant="body2" color="text.secondary">
-                            {canUploadCorrection
-                              ? "Tu artículo está habilitado para recibir la versión corregida en formato PDF (máx. 10 MB)."
-                              : blockReason ||
-                                "La carga de versión corregida no se encuentra habilitada para este artículo."}
-                          </Typography>
-                        </Stack>
+                        <CorrectedVersionDropzone
+                          article={article}
+                          canUpload={canUploadCorrection}
+                          blockReason={blockReason}
+                          onUploaded={loadDeliveryData}
+                        />
                       )}
                     </CardContent>
                   </Card>

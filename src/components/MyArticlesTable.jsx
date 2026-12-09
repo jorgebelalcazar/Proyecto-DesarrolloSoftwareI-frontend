@@ -32,7 +32,11 @@ import VisibilityIcon from "@mui/icons-material/Visibility";
 import PictureAsPdfIcon from "@mui/icons-material/PictureAsPdf";
 import ArticleIcon from "@mui/icons-material/Article";
 import ReplaceInitialPdfDialog from "./ReplaceInitialPdfDialog";
-import { getMyArticles, getThematicLines } from "../services/articleService";
+import {
+        getArticleVersions,
+        getMyArticles,
+        getThematicLines,
+} from "../services/articleService";
 import AssignmentTurnedInIcon from "@mui/icons-material/AssignmentTurnedIn";
 
 const LINEAS_TEMATICAS_BASE = [
@@ -79,6 +83,9 @@ function getThematicLineName(article, linesCatalog) {
 
 function getCurrentVersionLabel(article) {
   const version =
+    article.pdf?.numero ??
+    article.ultima_version?.numero ??
+    article.version_actual?.numero ??
     article.version_actual ??
     article.numero_version ??
     article.version ??
@@ -117,8 +124,19 @@ export default function MyArticlesTable({
           getThematicLines().catch(() => []),
         ]);
 
+        const enrichedArticles = await Promise.all(
+          articlesData.map(async (art) => {
+            const versions = await getArticleVersions(art.id).catch(() => []);
+            const maxVersion = versions.reduce(
+              (max, v) => Math.max(max, Number(v.numero) || 0),
+              0
+            );
+            return maxVersion > 0 ? { ...art, version_actual: maxVersion } : art;
+          })
+        );
+
         if (!active) return;
-        setArticles(articlesData);
+        setArticles(enrichedArticles);
         if (Array.isArray(linesData) && linesData.length > 0) {
           setThematicLines(linesData);
         }

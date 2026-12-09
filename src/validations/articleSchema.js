@@ -108,3 +108,14 @@ export const articleSchema = z.object({
     .optional()
     .default([]),
 });
+
+export const versionCorregidaSchema = z.object({
+  archivo: archivoPdfRequerido,
+});
+
+export function validateCorrectedPdfFile(file) {
+  const resultado = versionCorregidaSchema.safeParse({ archivo: file });
+  return resultado.success
+    ? null
+    : resultado.error.issues[0]?.message || "El archivo PDF corregido no es válido.";
+}
