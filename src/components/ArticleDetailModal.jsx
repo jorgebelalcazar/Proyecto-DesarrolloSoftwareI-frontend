@@ -26,6 +26,7 @@ import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import { getArticleDetail, getArticleVersions } from "../services/articleService";
 import ArticleVersionsHistory from "./ArticleVersionsHistory";
 import VerdictFeedback from "./VerdictFeedback";
+import { useNavigate } from "react-router-dom";
 
 const STATUS_CHIP_MAP = {
   BORRADOR: { label: "Borrador", color: "default" },
@@ -126,6 +127,7 @@ function buildOrderedSigners(article) {
 }
 
 export default function ArticleDetailModal({ open, articleId, onClose }) {
+  const navigate = useNavigate();
   const [article, setArticle] = useState(null);
   const [loading, setLoading] = useState(false);
   const [openingPdf, setOpeningPdf] = useState(false);
@@ -521,6 +523,21 @@ export default function ArticleDetailModal({ open, articleId, onClose }) {
           <Button onClick={onClose} color="inherit" sx={{ textTransform: "none" }}>
             Cerrar
           </Button>
+
+          {article?.acciones?.puede_subir_correccion && (
+            <Button
+              variant="contained"
+              color="success"
+              onClick={() => {
+                onClose?.();
+                navigate(`/articulos/${article.id}/version-corregida`);
+              }}
+              sx={{ textTransform: "none", borderRadius: 2, fontWeight: 600 }}
+            >
+              Entregar versión corregida
+            </Button>
+          )}
+
           <Button
             variant="contained"
             color="error"
