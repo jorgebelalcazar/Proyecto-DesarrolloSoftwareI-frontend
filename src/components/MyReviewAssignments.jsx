@@ -24,6 +24,8 @@ import RefreshIcon from "@mui/icons-material/Refresh";
 import ScheduleIcon from "@mui/icons-material/Schedule";
 import { getMyReviewAssignments } from "../services/reviewService";
 import ReviewEvaluationDialog from "./ReviewEvaluationDialog";
+import { useNavigate } from "react-router-dom";
+
 
 const STATUS_TABS = [
   { value: "PENDIENTE", label: "Pendientes" },
@@ -57,6 +59,7 @@ export default function MyReviewAssignments({ onBack }) {
   const [now, setNow] = useState(() => dayjs());
   const [selectedAssignment, setSelectedAssignment] = useState(null);
   const [successToast, setSuccessToast] = useState("");
+  const navigate = useNavigate();
 
   const loadAssignments = useCallback(async () => {
     setLoading(true);
@@ -152,6 +155,21 @@ export default function MyReviewAssignments({ onBack }) {
                             {isCompleted ? "Ver evaluación" : "Evaluar artículo"}
                           </Button>
                           <Button component={canDownload ? "a" : "button"} href={canDownload ? assignment.url_pdf : undefined} download={canDownload ? "" : undefined} target={canDownload ? "_blank" : undefined} rel={canDownload ? "noreferrer" : undefined} disabled={!canDownload} variant="outlined" startIcon={<DownloadIcon />} fullWidth sx={{ textTransform: "none" }}>Descargar PDF</Button>
+                          {isCompleted && (
+                          <Button
+                            variant="contained"
+                            color="success"
+                            fullWidth
+                            sx={{ textTransform: "none" }}
+                            onClick={() =>
+                              navigate(
+                                `/revisiones/${assignment.articulo_id}/aval-presentacion`
+                              )
+                            }
+                          >
+                            Revisar PDF corregido y registrar aval
+                          </Button>
+                        )}
                         </Stack>
                         {!canDownload && <Typography variant="caption" color="text.secondary" align="center">El PDF no está disponible temporalmente.</Typography>}
                       </CardContent>
