@@ -26,6 +26,7 @@ import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import { getArticleDetail, getArticleVersions } from "../services/articleService";
 import ArticleVersionsHistory from "./ArticleVersionsHistory";
 import VerdictFeedback from "./VerdictFeedback";
+import FinalPublicationDocumentsForm from "./FinalPublicationDocumentsForm";
 import { useNavigate } from "react-router-dom";
 
 const STATUS_CHIP_MAP = {
@@ -497,6 +498,20 @@ export default function ArticleDetailModal({ open, articleId, onClose }) {
               downloadingId={downloadingVersionId}
               onDownload={handleDownloadVersion}
             />
+
+            {article.acciones?.puede_subir_version_final !== undefined && (
+              <FinalPublicationDocumentsForm
+                article={article}
+                onUploaded={async () => {
+                  const [freshArticle, freshVersions] = await Promise.all([
+                    getArticleDetail(articleId),
+                    getArticleVersions(articleId),
+                  ]);
+                  setArticle(freshArticle);
+                  setVersions(freshVersions);
+                }}
+              />
+            )}
             
             {pdfError && <Alert severity="error">{pdfError}</Alert>}
           </Stack>
