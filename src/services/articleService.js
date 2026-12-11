@@ -105,7 +105,7 @@ export async function uploadArticleCorrectedVersion(articleId, pdfFile, onProgre
 }
 
 /** Envía los dos documentos de publicación según el contrato HU-32 del backend. */
-export async function uploadArticleFinalDocuments(articleId, documents) {
+export async function uploadArticleFinalDocuments(articleId, documents, onProgress) {
   const formData = new FormData();
   formData.append("pdf_final", documents.pdf_final);
   formData.append("pdf_copyright", documents.pdf_copyright);
@@ -113,7 +113,14 @@ export async function uploadArticleFinalDocuments(articleId, documents) {
   const { data } = await apiClient.post(
     `/api/articulos/${articleId}/version-final/`,
     formData,
-    { headers: { "Content-Type": "multipart/form-data" } }
+    {
+      headers: { "Content-Type": "multipart/form-data" },
+      onUploadProgress: (event) => {
+        if (!event.total) return;
+        const percentage = Math.min(100, Math.round((event.loaded * 100) / event.total));
+        onProgress?.(percentage);
+      },
+    }
   );
   return data;
 }

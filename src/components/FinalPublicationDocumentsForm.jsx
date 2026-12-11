@@ -67,7 +67,7 @@ export default function FinalPublicationDocumentsForm({ article, onUploaded }) {
     setSuccess("");
     setProgress(null);
     try {
-      const response = await uploadArticleFinalDocuments(article.id, documents);
+      const response = await uploadArticleFinalDocuments(article.id, documents, setProgress);
       setSuccess(`Documentos enviados correctamente. Se registró la versión final v${response.numero}.`);
       reset(EMPTY_VALUES);
       if (finalInput.current) finalInput.current.value = "";
