@@ -5,8 +5,35 @@ export async function getThematicLines() {
   return Array.isArray(data) ? data : data?.results || [];
 }
 
-export async function createArticleProposal(payload) {
-  const { data } = await apiClient.post("/api/articulos/", payload);
+// Convierte el progreso de axios en un porcentaje (0-100) para la barra de carga.
+function reportarProgreso(onProgress) {
+  return (progressEvent) => {
+    if (!progressEvent.total) return;
+    const percent = Math.min(
+      100,
+      Math.round((progressEvent.loaded * 100) / progressEvent.total)
+    );
+    onProgress?.(percent);
+  };
+}
+
+// Postula el artículo CON su PDF en una sola petición (HU-14 + HU-16).
+// El back crea todo o nada: si la carga falla, no queda un artículo sin PDF
+// y reintentar no lo duplica. "coautores" viaja como texto JSON porque un
+// formulario multipart no admite listas anidadas.
+export async function createArticleProposal(payload, pdfFile, onProgress) {
+  const formData = new FormData();
+  formData.append("titulo", payload.titulo);
+  formData.append("resumen", payload.resumen);
+  formData.append("palabras_clave", payload.palabras_clave);
+  formData.append("linea_tematica", String(payload.linea_tematica));
+  formData.append("coautores", JSON.stringify(payload.coautores || []));
+  formData.append("archivo", pdfFile);
+
+  const { data } = await apiClient.post("/api/articulos/", formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+    onUploadProgress: reportarProgreso(onProgress),
+  });
   return data;
 }
 
@@ -35,14 +62,7 @@ export async function uploadArticlePdfVersion(articleId, pdfFile, onProgress) {
       headers: {
         "Content-Type": "multipart/form-data",
       },
-      onUploadProgress: (progressEvent) => {
-        if (!progressEvent.total) return;
-        const percent = Math.min(
-          100,
-          Math.round((progressEvent.loaded * 100) / progressEvent.total)
-        );
-        onProgress?.(percent);
-      },
+      onUploadProgress: reportarProgreso(onProgress),
     }
   );
 
@@ -54,8 +74,8 @@ export async function getArticleVersions(articleId) {
   return Array.isArray(data) ? data : data?.results || [];
 }
 
-// Mantiene el nombre usado por la postulación mientras el contrato común
-// registra la primera versión y los reemplazos en la colección de versiones.
+// Reemplazo del PDF inicial antes del cierre (HU-23). La versión 1 ya llega
+// con la postulación (createArticleProposal).
 export const uploadArticleInitialPdf = uploadArticlePdfVersion;
 
 export async function getMyArticles(params = {}) {
@@ -90,14 +110,7 @@ export async function uploadArticleCorrectedVersion(articleId, pdfFile, onProgre
       headers: {
         "Content-Type": "multipart/form-data",
       },
-      onUploadProgress: (progressEvent) => {
-        if (!progressEvent.total) return;
-        const percent = Math.min(
-          100,
-          Math.round((progressEvent.loaded * 100) / progressEvent.total)
-        );
-        onProgress?.(percent);
-      },
+      onUploadProgress: reportarProgreso(onProgress),
     }
   );
 

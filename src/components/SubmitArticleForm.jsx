@@ -35,7 +35,6 @@ import {
   getArticleById,
   getThematicLines,
   updateArticleMetadata,
-  uploadArticleInitialPdf,
 } from "../services/articleService";
 import { useModificationWindow } from "../hooks/useModificationWindow";
 
@@ -237,7 +236,6 @@ export default function SubmitArticleForm({
       active = false;
     };
   }, [initialArticle, isEditMode, reset, targetArticleId]);
-
   const handleAddKeyword = (rawValue) => {
     if (inputsDisabled) return;
     const clean = rawValue.replace(/,/g, "").trim();
@@ -385,15 +383,11 @@ export default function SubmitArticleForm({
     }
 
     try {
-      const created = await createArticleProposal(payload);
-      const articleId = created?.id || created?.articulo_id;
-
-      if (articleId && selectedPdf) {
-        setUploadProgress(0);
-        await uploadArticleInitialPdf(articleId, selectedPdf, (percent) => {
-          setUploadProgress(percent);
-        });
-      }
+      // Datos y PDF en UNA petición: o se crea todo, o nada (HU-14 + HU-16).
+      setUploadProgress(0);
+      const created = await createArticleProposal(payload, selectedPdf, (percent) => {
+        setUploadProgress(percent);
+      });
 
       setSuccessMessage(
         "¡Artículo postulado y manuscrito PDF cargado exitosamente!"
@@ -410,6 +404,9 @@ export default function SubmitArticleForm({
       const apiDetail =
         err.response?.data?.detail ||
         err.response?.data?.archivo?.[0] ||
+        (typeof err.response?.data?.coautores?.[0] === "string"
+          ? err.response.data.coautores[0]
+          : null) ||
         err.response?.data?.titulo?.[0] ||
         err.response?.data?.resumen?.[0] ||
         err.response?.data?.linea_tematica?.[0] ||
@@ -417,7 +414,6 @@ export default function SubmitArticleForm({
       setServerError(apiDetail);
     }
   };
-
   return (
     <Container maxWidth="md" sx={{ mt: 4, mb: 6 }}>
       <Card
