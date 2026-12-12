@@ -6,4 +6,4 @@ export const ARTICLE_LINES = [
   "Software en la práctica",
 ];
 
-export const ARTICLE_STATES = ["Enviado", "En revisión", "Aceptado", "Rechazado"];
+export const ARTICLE_STATES = ["Enviado", "En revisión", "Aceptado", "Rechazado", "No seleccionado"];
