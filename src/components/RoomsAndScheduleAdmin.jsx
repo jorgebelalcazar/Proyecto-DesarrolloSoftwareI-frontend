@@ -32,6 +32,7 @@ import {
   ArrowBack as ArrowBackIcon,
   Delete as DeleteOutlineIcon,
   MeetingRoom as MeetingRoomIcon,
+  Public as PublicIcon,
   Save as SaveIcon,
   Schedule as ScheduleIcon,
 } from "@mui/icons-material";
@@ -46,23 +47,21 @@ import {
   getWeeklySchedule,
   saveWeeklySchedule,
 } from "../services/scheduleConfigService";
-
-function parseTimeToDayjs(timeStr) {
-  if (!timeStr) return null;
-  const [hours, minutes] = timeStr.split(":").map(Number);
-  return dayjs().hour(hours || 0).minute(minutes || 0).second(0);
-}
-
-function formatDayjsToTime(value) {
-  if (!value || !dayjs(value).isValid()) return "";
-  return dayjs(value).format("HH:mm");
-}
+import {
+  COLOMBIA_TIMEZONE,
+  buildColombiaSchedulePayload,
+  formatTimeInColombia,
+  parseTimeInColombia,
+  roomSchema,
+  timeStringToMinutes,
+  weeklyScheduleSchema,
+} from "../schemas/scheduleConfigSchema";
 
 function calculateSlotCount(startStr, endStr, durationMin) {
-  if (!startStr || !endStr || !durationMin) return 0;
-  const start = parseTimeToDayjs(startStr);
-  const end = parseTimeToDayjs(endStr);
-  const diffMinutes = end.diff(start, "minute");
+  const startMin = timeStringToMinutes(startStr);
+  const endMin = timeStringToMinutes(endStr);
+  if (startMin === null || endMin === null || !durationMin) return 0;
+  const diffMinutes = endMin - startMin;
   if (diffMinutes <= 0) return 0;
   return Math.floor(diffMinutes / Number(durationMin));
 }
@@ -80,6 +79,7 @@ export default function RoomsAndScheduleAdmin({ onBack }) {
   const [schedule, setSchedule] = useState(DIAS_SEMANA_BASE);
   const [savingSchedule, setSavingSchedule] = useState(false);
   const [scheduleError, setScheduleError] = useState("");
+  const [lastSavedColombiaStamp, setLastSavedColombiaStamp] = useState("");
   const [toastMessage, setToastMessage] = useState("");
 
   useEffect(() => {
@@ -109,28 +109,27 @@ export default function RoomsAndScheduleAdmin({ onBack }) {
     };
   }, []);
 
+  // Validación Zod para alta de sala
   const handleAddRoom = async (event) => {
     event.preventDefault();
     setRoomError("");
 
-    const nombreLimpio = newRoom.nombre.trim();
-    if (!nombreLimpio) {
-      setRoomError("Ingresa el nombre o identificador de la sala.");
+    const parsedRoom = roomSchema.safeParse(newRoom);
+    if (!parsedRoom.success) {
+      setRoomError(parsedRoom.error.issues[0]?.message || "Datos de sala inválidos.");
       return;
     }
-    if (rooms.some((r) => r.nombre.toLowerCase() === nombreLimpio.toLowerCase())) {
+
+    const { nombre, capacidad, ubicacion } = parsedRoom.data;
+    if (rooms.some((r) => r.nombre.toLowerCase() === nombre.toLowerCase())) {
       setRoomError("Ya existe una sala registrada con ese nombre.");
-      return;
-    }
-    if (Number(newRoom.capacidad) <= 0) {
-      setRoomError("La capacidad de la sala debe ser mayor a 0.");
       return;
     }
 
     const payload = {
-      nombre: nombreLimpio,
-      capacidad: Number(newRoom.capacidad),
-      ubicacion: newRoom.ubicacion.trim() || "Por definir",
+      nombre,
+      capacidad,
+      ubicacion: ubicacion || "Por definir",
       activa: true,
     };
 
@@ -141,7 +140,7 @@ export default function RoomsAndScheduleAdmin({ onBack }) {
       }));
       setRooms((prev) => [...prev, created]);
       setNewRoom({ nombre: "", capacidad: 40, ubicacion: "" });
-      setToastMessage(`Sala "${nombreLimpio}" agregada correctamente.`);
+      setToastMessage(`Sala "${nombre}" agregada correctamente.`);
     } catch {
       setRoomError("No se pudo registrar la sala. Intenta nuevamente.");
     }
@@ -166,7 +165,7 @@ export default function RoomsAndScheduleAdmin({ onBack }) {
   };
 
   const handleTimeChange = (diaKey, field, newValue) => {
-    const formatted = formatDayjsToTime(newValue);
+    const formatted = formatTimeInColombia(newValue);
     setSchedule((prev) =>
       prev.map((item) =>
         item.dia === diaKey ? { ...item, [field]: formatted } : item
@@ -182,47 +181,66 @@ export default function RoomsAndScheduleAdmin({ onBack }) {
     );
   };
 
-  const validationErrors = useMemo(() => {
-    const errors = {};
-    schedule.forEach((day) => {
-      if (!day.activo) return;
-      if (!day.hora_inicio || !day.hora_fin) {
-        errors[day.dia] = "Define hora de inicio y fin.";
-        return;
-      }
-      const start = parseTimeToDayjs(day.hora_inicio);
-      const end = parseTimeToDayjs(day.hora_fin);
-      if (!end.isAfter(start)) {
-        errors[day.dia] = "La hora de fin debe ser posterior a la de inicio.";
-      }
-    });
-    return errors;
+  // Validación reactiva en cliente con Zod
+  const zodScheduleValidation = useMemo(() => {
+    const result = weeklyScheduleSchema.safeParse(schedule);
+    const errorsByDay = {};
+    let globalError = "";
+
+    if (!result.success) {
+      result.error.issues.forEach((issue) => {
+        const dayIndex = issue.path[0];
+        if (typeof dayIndex === "number" && schedule[dayIndex]) {
+          const dayKey = schedule[dayIndex].dia;
+          if (!errorsByDay[dayKey]) {
+            errorsByDay[dayKey] = issue.message;
+          }
+        } else if (!globalError) {
+          globalError = issue.message;
+        }
+      });
+    }
+
+    return {
+      isValid: result.success,
+      errorsByDay,
+      globalError,
+    };
   }, [schedule]);
 
   const totalWeeklySlots = useMemo(() => {
     const activeRoomsCount = rooms.filter((r) => r.activa !== false).length || 1;
     const slotsPerRoom = schedule.reduce((acc, day) => {
-      if (!day.activo || validationErrors[day.dia]) return acc;
+      if (!day.activo || zodScheduleValidation.errorsByDay[day.dia]) return acc;
       return acc + calculateSlotCount(day.hora_inicio, day.hora_fin, day.duracion_bloque);
     }, 0);
     return slotsPerRoom * activeRoomsCount;
-  }, [rooms, schedule, validationErrors]);
+  }, [rooms, schedule, zodScheduleValidation.errorsByDay]);
 
   const handleSaveSchedule = async () => {
     setScheduleError("");
-    if (Object.keys(validationErrors).length > 0) {
-      setScheduleError("Corrige los rangos horarios inválidos antes de guardar.");
-      return;
-    }
-    if (!schedule.some((d) => d.activo)) {
-      setScheduleError("Debe haber al menos un día habilitado en la jornada.");
+
+    const validation = weeklyScheduleSchema.safeParse(schedule);
+    if (!validation.success) {
+      setScheduleError(
+        validation.error.issues[0]?.message ||
+          "Corrige los rangos horarios inválidos antes de guardar."
+      );
       return;
     }
 
+    const payloadColombia = buildColombiaSchedulePayload(validation.data);
+
     setSavingSchedule(true);
     try {
-      await saveWeeklySchedule(schedule).catch(() => null);
-      setToastMessage("Configuración de jornada semanal guardada correctamente.");
+      await saveWeeklySchedule(payloadColombia).catch(() => null);
+      const formattedDisplay = dayjs()
+        .tz(COLOMBIA_TIMEZONE)
+        .format("DD/MM/YYYY HH:mm:ss [COT (UTC-5)]");
+      setLastSavedColombiaStamp(formattedDisplay);
+      setToastMessage(
+        `Jornada semanal guardada en hora Colombia (${formattedDisplay}).`
+      );
     } catch {
       setScheduleError("Ocurrió un error al guardar la jornada semanal.");
     } finally {
@@ -235,31 +253,46 @@ export default function RoomsAndScheduleAdmin({ onBack }) {
       <Container maxWidth="lg" sx={{ mt: 4, mb: 6 }}>
         <Stack spacing={3}>
           {/* Encabezado */}
-          <Box>
-            {onBack && (
-              <Button
-                variant="text"
-                size="small"
-                startIcon={<ArrowBackIcon />}
-                onClick={onBack}
-                sx={{ textTransform: "none", mb: 0.5, ml: -1 }}
+          <Stack
+            direction={{ xs: "column", md: "row" }}
+            justifyContent="space-between"
+            alignItems={{ xs: "flex-start", md: "flex-end" }}
+            spacing={2}
+          >
+            <Box>
+              {onBack && (
+                <Button
+                  variant="text"
+                  size="small"
+                  startIcon={<ArrowBackIcon />}
+                  onClick={onBack}
+                  sx={{ textTransform: "none", mb: 0.5, ml: -1 }}
+                >
+                  Volver al panel principal
+                </Button>
+              )}
+              <Typography
+                variant="overline"
+                sx={{ color: "#2859d8", fontWeight: 700, letterSpacing: 1 }}
               >
-                Volver al panel principal
-              </Button>
-            )}
-            <Typography
-              variant="overline"
-              sx={{ color: "#2859d8", fontWeight: 700, letterSpacing: 1 }}
-            >
-              Configuración del Evento
-            </Typography>
-            <Typography variant="h4" fontWeight={700} color="#1d3150">
-              Gestión de Salas y Franjas Horarias
-            </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-              Administra las salas disponibles y define el horario de jornada de lunes a viernes para la programación de ponencias.
-            </Typography>
-          </Box>
+                Configuración del Evento
+              </Typography>
+              <Typography variant="h4" fontWeight={700} color="#1d3150">
+                Gestión de Salas y Franjas Horarias
+              </Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+                Administra las salas disponibles y define el horario de jornada de lunes a viernes para la programación de ponencias.
+              </Typography>
+            </Box>
+
+            <Chip
+              icon={<PublicIcon />}
+              label="Zona horaria oficial: Colombia (America/Bogota · UTC-5)"
+              color="primary"
+              variant="outlined"
+              sx={{ fontWeight: 600 }}
+            />
+          </Stack>
 
           <Grid container spacing={3} alignItems="flex-start">
             {/* BLOQUE 1: GESTIÓN DE SALAS */}
@@ -418,15 +451,19 @@ export default function RoomsAndScheduleAdmin({ onBack }) {
                       />
                     </Stack>
 
-                    {scheduleError && <Alert severity="error">{scheduleError}</Alert>}
+                    {(scheduleError || zodScheduleValidation.globalError) && (
+                      <Alert severity="error">
+                        {scheduleError || zodScheduleValidation.globalError}
+                      </Alert>
+                    )}
 
                     <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2 }}>
                       <Table size="small" aria-label="Configuración de jornada lunes a viernes">
                         <TableHead sx={{ bgcolor: "#f8fafc" }}>
                           <TableRow>
                             <TableCell sx={{ fontWeight: 700 }}>Día</TableCell>
-                            <TableCell sx={{ fontWeight: 700 }}>Hora inicio</TableCell>
-                            <TableCell sx={{ fontWeight: 700 }}>Hora fin</TableCell>
+                            <TableCell sx={{ fontWeight: 700 }}>Hora inicio (COT)</TableCell>
+                            <TableCell sx={{ fontWeight: 700 }}>Hora fin (COT)</TableCell>
                             <TableCell sx={{ fontWeight: 700 }}>Duración</TableCell>
                             <TableCell align="center" sx={{ fontWeight: 700 }}>
                               Franjas
@@ -435,7 +472,7 @@ export default function RoomsAndScheduleAdmin({ onBack }) {
                         </TableHead>
                         <TableBody>
                           {schedule.map((day) => {
-                            const dayError = validationErrors[day.dia];
+                            const dayError = zodScheduleValidation.errorsByDay[day.dia];
                             const slots =
                               day.activo && !dayError
                                 ? calculateSlotCount(
@@ -453,7 +490,7 @@ export default function RoomsAndScheduleAdmin({ onBack }) {
                                   opacity: day.activo ? 1 : 0.65,
                                 }}
                               >
-                                <TableCell sx={{ minWidth: 135 }}>
+                                <TableCell sx={{ minWidth: 140 }}>
                                   <Stack direction="row" alignItems="center" spacing={0.5}>
                                     <Switch
                                       size="small"
@@ -470,7 +507,7 @@ export default function RoomsAndScheduleAdmin({ onBack }) {
                                       variant="caption"
                                       color="error"
                                       display="block"
-                                      sx={{ pl: 1 }}
+                                      sx={{ pl: 1, lineHeight: 1.2 }}
                                     >
                                       {dayError}
                                     </Typography>
@@ -480,8 +517,9 @@ export default function RoomsAndScheduleAdmin({ onBack }) {
                                 <TableCell sx={{ minWidth: 135 }}>
                                   <TimePicker
                                     ampm={false}
+                                    timezone={COLOMBIA_TIMEZONE}
                                     disabled={!day.activo}
-                                    value={parseTimeToDayjs(day.hora_inicio)}
+                                    value={parseTimeInColombia(day.hora_inicio)}
                                     onChange={(val) =>
                                       handleTimeChange(day.dia, "hora_inicio", val)
                                     }
@@ -500,8 +538,9 @@ export default function RoomsAndScheduleAdmin({ onBack }) {
                                 <TableCell sx={{ minWidth: 135 }}>
                                   <TimePicker
                                     ampm={false}
+                                    timezone={COLOMBIA_TIMEZONE}
                                     disabled={!day.activo}
-                                    value={parseTimeToDayjs(day.hora_fin)}
+                                    value={parseTimeInColombia(day.hora_fin)}
                                     onChange={(val) =>
                                       handleTimeChange(day.dia, "hora_fin", val)
                                     }
@@ -552,11 +591,22 @@ export default function RoomsAndScheduleAdmin({ onBack }) {
                       </Table>
                     </TableContainer>
 
-                    <Stack direction="row" justifyContent="flex-end">
+                    <Stack
+                      direction={{ xs: "column", sm: "row" }}
+                      justifyContent="space-between"
+                      alignItems={{ xs: "flex-start", sm: "center" }}
+                      spacing={1.5}
+                    >
+                      <Typography variant="caption" color="text.secondary">
+                        {lastSavedColombiaStamp
+                          ? `Última sincronización: ${lastSavedColombiaStamp}`
+                          : "Las marcas de tiempo se normalizan automáticamente a America/Bogota (-05:00)."}
+                      </Typography>
+
                       <Button
                         variant="contained"
                         startIcon={<SaveIcon />}
-                        disabled={savingSchedule || Object.keys(validationErrors).length > 0}
+                        disabled={savingSchedule || !zodScheduleValidation.isValid}
                         onClick={handleSaveSchedule}
                         sx={{
                           textTransform: "none",
@@ -577,7 +627,7 @@ export default function RoomsAndScheduleAdmin({ onBack }) {
 
         <Snackbar
           open={Boolean(toastMessage)}
-          autoHideDuration={4000}
+          autoHideDuration={4500}
           onClose={() => setToastMessage("")}
           message={toastMessage}
         />
