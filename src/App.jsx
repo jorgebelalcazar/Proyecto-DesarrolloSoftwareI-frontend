@@ -13,6 +13,7 @@ import {
   Typography,
 } from "@mui/material";
 import CreateUserDialogPreview from "./components/CreateUserDialogPreview.jsx";
+import RoomsAndScheduleAdmin from "./components/RoomsAndScheduleAdmin.jsx";
 import RegisterForm from "./components/RegisterForm";
 import LoginPage from "./components/LoginPage.jsx";
 import Navbar from "./components/Navbar.jsx";
@@ -41,7 +42,7 @@ const API_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 const MENUS_POR_ROL = {
   AUTOR: ["Mis artículos", "Enviar nueva ponencia", "Estado de evaluaciones"],
   COMITE: ["Artículos asignados","Evaluaciones pendientes","Asignar revisores","Catálogo de artículos"],
-  ADMIN: ["Gestión de usuarios", "Configuración de eventos", "Reportes globales"],
+  ADMIN: ["Gestión de usuarios", "Configuración de eventos", "Reportes globales", "Salas y franjas"],
 };
 
 function AuthScreen({ mostrarRegistro, setMostrarRegistro, startSession }) {
@@ -184,9 +185,25 @@ export default function App() {
 
   return (
     <Routes>
-      <Route path="/configuracion-conferencia" element={
+      <Route 
+        path="/configuracion-conferencia" element={
         !isAuthenticated || !user ? <Navigate to="/login" replace /> : hasActiveRole(["ADMIN", "COMITE"]) ? <><Navbar /><ConferenceSettingsPage /></> : <Navigate to="/" replace />
       } />
+      <Route
+        path="/configuracion-salas"
+        element={
+          !isAuthenticated || !user ? (
+            <Navigate to="/login" replace />
+          ) : !hasActiveRole(["ADMIN", "COMITE"]) ? (
+            <Navigate to ="/" replace />
+          ) : (
+            <Box sx={{ minHeight: "100vh", bgcolor: "#f8fafc"}}>
+              <Navbar />
+              <RoomsAndScheduleAdmin onBack={() => navigate("/")} />
+            </Box>
+          )
+        }
+      />
       <Route
         path="/recuperacion"
         element={
@@ -264,15 +281,16 @@ export default function App() {
                                   navigate("/articulos/nuevo");
                                 } else if (
                                   opcion === "Artículos asignados" ||
-                                  opcion === "Evaluaciones pendientes"
-                                ) {
+                                  opcion === "Evaluaciones pendientes") {
                                   navigate("/revisiones/asignadas");
                                 } else if (opcion === "Asignar revisores") {
                                   navigate("/revisiones/asignacion-sugerida");
                                 } else if (opcion === "Catálogo de artículos") {
                                   navigate("/ArticlesCatalog");
-                                } else if (opcion === "Configuración de eventos") {
+                                } else if (opcion === "Configuración de eventos ") {
                                   navigate("/configuracion-conferencia");
+                                } else if (opcion === "Salas y franjas"){
+                                  navigate("/configuracion-salas");
                                 }
                               }}
                               sx={{ textTransform: "none" }}
