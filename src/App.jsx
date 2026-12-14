@@ -13,6 +13,7 @@ import {
   Typography,
 } from "@mui/material";
 import CreateUserDialogPreview from "./components/CreateUserDialogPreview.jsx";
+import PresentationApprovalPage from './components/PresentationApprovalPage';
 import RegisterForm from "./components/RegisterForm";
 import LoginPage from "./components/LoginPage.jsx";
 import Navbar from "./components/Navbar.jsx";
