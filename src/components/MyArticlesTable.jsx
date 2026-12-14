@@ -32,6 +32,7 @@ import VisibilityIcon from "@mui/icons-material/Visibility";
 import PictureAsPdfIcon from "@mui/icons-material/PictureAsPdf";
 import ArticleIcon from "@mui/icons-material/Article";
 import ReplaceInitialPdfDialog from "./ReplaceInitialPdfDialog";
+import ArticleStatusBadge from "./ArticleStatusBadge";
 import {
         getArticleVersions,
         getMyArticles,
@@ -53,6 +54,7 @@ const ESTADOS_ARTICULO = [
   { value: "APROBADO", label: "Aprobado", color: "success" },
   { value: "CON_AVAL_PRESENTACION", label: "Con aval de presentación", color: "success" },
   { value: "RECHAZADO", label: "Rechazado", color: "error" },
+  { value: "NO_SELECCIONADO", label: "No seleccionado", color: "error"},
   { value: "DESHABILITADO", label: "Deshabilitado", color: "default" },
 ];
 
@@ -376,7 +378,6 @@ export default function MyArticlesTable({
                   </TableHead>
                   <TableBody>
                     {filteredArticles.map((article) => {
-                      const statusBadge = getStatusBadgeConfig(article.estado);
                       const lineName = getThematicLineName(
                         article,
                         thematicLines
@@ -410,12 +411,7 @@ export default function MyArticlesTable({
                           </TableCell>
 
                           <TableCell align="center">
-                            <Chip
-                              label={statusBadge.label}
-                              color={statusBadge.color}
-                              size="small"
-                              sx={{ fontWeight: 600 }}
-                            />
+                            <ArticleStatusBadge article={article}/>
                           </TableCell>
 
                           <TableCell align="right">
