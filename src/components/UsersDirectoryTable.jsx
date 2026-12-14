@@ -13,7 +13,6 @@ import {
   FormControl,
   IconButton,
   InputAdornment,
-  InputLabel,
   MenuItem,
   Paper,
   Select,
@@ -33,25 +32,24 @@ import {
 import SearchIcon from "@mui/icons-material/Search";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import ClearIcon from "@mui/icons-material/Clear";
-import FilterAltOffIcon from "@mui/icons-material/FilterAltOff";
 import EditIcon from "@mui/icons-material/Edit";
 import PersonOffIcon from "@mui/icons-material/PersonOff";
 
-const ROLE_CHIP_CONFIG = {
+const ROLE_PILL_STYLES = {
   ADMIN: {
     label: "Administrador",
-    color: "error",
-    variant: "filled",
+    bgcolor: "#fee2e2",
+    color: "#b91c1c",
   },
   COMITE: {
     label: "Comité científico",
-    color: "primary",
-    variant: "filled",
+    bgcolor: "#e0e7ff",
+    color: "#3730a3",
   },
   AUTOR: {
     label: "Autor",
-    color: "success",
-    variant: "outlined",
+    bgcolor: "#dcfce7",
+    color: "#15803d",
   },
 };
 
@@ -78,19 +76,24 @@ function renderRoles(roles = []) {
   return (
     <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.75 }}>
       {normalized.map((rol) => {
-        const config = ROLE_CHIP_CONFIG[rol] || {
+        const style = ROLE_PILL_STYLES[rol] || {
           label: rol,
-          color: "default",
-          variant: "outlined",
+          bgcolor: "#f1f5f9",
+          color: "#475569",
         };
         return (
           <Chip
             key={rol}
-            label={config.label}
-            color={config.color}
-            variant={config.variant}
+            label={style.label}
             size="small"
-            sx={{ fontWeight: 600 }}
+            sx={{
+              bgcolor: style.bgcolor,
+              color: style.color,
+              fontWeight: 600,
+              fontSize: "0.75rem",
+              height: 24,
+              borderRadius: "999px",
+            }}
           />
         );
       })}
@@ -101,14 +104,14 @@ function renderRoles(roles = []) {
 function renderEspecialidades(especialidades = []) {
   if (!Array.isArray(especialidades) || !especialidades.length) {
     return (
-      <Typography variant="body2" color="text.secondary">
+      <Typography variant="body2" sx={{ color: "#94a3b8" }}>
         No aplica
       </Typography>
     );
   }
 
   return (
-    <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.75 }}>
+    <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.5 }}>
       {especialidades.map((esp, index) => {
         const label = typeof esp === "string" ? esp : esp?.nombre || "";
         if (!label) return null;
@@ -118,8 +121,13 @@ function renderEspecialidades(especialidades = []) {
             key={esp?.id ?? `${label}-${index}`}
             label={label}
             size="small"
-            variant="outlined"
-            color="info"
+            sx={{
+              bgcolor: "#f1f5f9",
+              color: "#334155",
+              fontWeight: 500,
+              fontSize: "0.72rem",
+              height: 22,
+            }}
           />
         );
       })}
@@ -136,6 +144,7 @@ export default function UsersDirectoryTable({
   onRefresh,
   onEditUser,
   onDeactivateUser,
+  headerActions = null,
 }) {
   const [userToDeactivate, setUserToDeactivate] = useState(null);
   const [deactivating, setDeactivating] = useState(false);
@@ -259,124 +268,230 @@ export default function UsersDirectoryTable({
 
   return (
     <>
-      <Paper elevation={2} sx={{ width: "100%", overflow: "hidden", borderRadius: 2 }}>
-        {/* Barra superior de título y filtros combinados */}
-        <Box sx={{ p: 2.5, borderBottom: "1px solid", borderColor: "divider" }}>
-          <Stack spacing={2}>
+      <Paper
+        elevation={0}
+        sx={{
+          width: "100%",
+          overflow: "hidden",
+          borderRadius: 3,
+          border: "1px solid #e2e8f0",
+          bgcolor: "#ffffff",
+        }}
+      >
+        {/* Cabecera y filtros */}
+        <Box sx={{ p: { xs: 2.5, md: 3 } }}>
+          <Stack spacing={2.5}>
             <Stack
               direction={{ xs: "column", sm: "row" }}
               justifyContent="space-between"
               alignItems={{ xs: "flex-start", sm: "center" }}
-              spacing={1}
+              spacing={1.5}
             >
               <Box>
-                <Typography variant="h6" fontWeight={600}>
-                  Directorio de usuarios registrados
-                </Typography>
-                <Typography variant="body2" color="text.secondary">
-                  {sortedUsers.length} usuario(s) encontrado(s)
+                <Stack direction="row" spacing={1.25} alignItems="center">
+                  <Typography
+                    variant="h6"
+                    sx={{ fontWeight: 700, color: "#0f172a", fontSize: "1.1rem" }}
+                  >
+                    Directorio de usuarios registrados
+                  </Typography>
+                  <Box
+                    component="span"
+                    sx={{
+                      px: 1,
+                      py: 0.2,
+                      borderRadius: 1.5,
+                      bgcolor: "#eff6ff",
+                      color: "#2563eb",
+                      fontSize: "0.75rem",
+                      fontWeight: 700,
+                    }}
+                  >
+                    {sortedUsers.length}
+                  </Box>
+                </Stack>
+                <Typography variant="body2" sx={{ color: "#64748b", mt: 0.25 }}>
+                  Consulta los usuarios registrados y sus roles asignados.
                 </Typography>
               </Box>
 
-              {onRefresh && (
-                <Tooltip title="Recargar datos desde el servidor">
-                  <span>
-                    <IconButton onClick={onRefresh} disabled={loading} color="primary">
-                      <RefreshIcon />
-                    </IconButton>
-                  </span>
-                </Tooltip>
-              )}
+              <Stack direction="row" spacing={1.25} alignItems="center">
+                {onRefresh && (
+                  <Tooltip title="Recargar datos desde el servidor">
+                    <span>
+                      <IconButton
+                        onClick={onRefresh}
+                        disabled={loading}
+                        sx={{
+                          border: "1px solid #e2e8f0",
+                          borderRadius: 2,
+                          width: 40,
+                          height: 40,
+                          color: "#2563eb",
+                          "&:hover": { bgcolor: "#f8fafc" },
+                        }}
+                      >
+                        <RefreshIcon fontSize="small" />
+                      </IconButton>
+                    </span>
+                  </Tooltip>
+                )}
+                {headerActions}
+              </Stack>
             </Stack>
 
-            {/* Barra de controles combinados: TextField + Selects + Limpiar */}
+            {/* Filtros con etiquetas superiores */}
             <Stack
               direction={{ xs: "column", md: "row" }}
               spacing={1.5}
-              alignItems={{ xs: "stretch", md: "center" }}
+              alignItems={{ xs: "stretch", md: "flex-end" }}
             >
-              <TextField
-                size="small"
-                label="Buscar usuario"
-                placeholder="Nombre, correo o afiliación..."
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                sx={{ flexGrow: 1, minWidth: { xs: "100%", md: 260 } }}
-                InputProps={{
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <SearchIcon fontSize="small" color="action" />
-                    </InputAdornment>
-                  ),
-                  endAdornment: searchInput ? (
-                    <InputAdornment position="end">
-                      <IconButton
-                        size="small"
-                        aria-label="Limpiar texto de búsqueda"
-                        onClick={() => setSearchInput("")}
-                      >
-                        <ClearIcon fontSize="small" />
-                      </IconButton>
-                    </InputAdornment>
-                  ) : null,
-                }}
-              />
-
-              <FormControl size="small" sx={{ minWidth: { xs: "100%", md: 190 } }}>
-                <InputLabel id="filter-role-label">Filtrar por rol</InputLabel>
-                <Select
-                  labelId="filter-role-label"
-                  value={filters.rol || "TODOS"}
-                  label="Filtrar por rol"
-                  onChange={handleRoleChange}
+              <Box sx={{ flexGrow: 1, minWidth: { xs: "100%", md: 280 } }}>
+                <Typography
+                  variant="caption"
+                  sx={{ fontWeight: 600, color: "#334155", display: "block", mb: 0.6 }}
                 >
-                  <MenuItem value="TODOS">Todos los roles</MenuItem>
-                  <MenuItem value="ADMIN">Administrador</MenuItem>
-                  <MenuItem value="COMITE">Comité científico</MenuItem>
-                  <MenuItem value="AUTOR">Autor</MenuItem>
-                </Select>
-              </FormControl>
+                  Buscar usuario
+                </Typography>
+                <TextField
+                  fullWidth
+                  size="small"
+                  placeholder="Buscar usuario"
+                  value={searchInput}
+                  onChange={(e) => setSearchInput(e.target.value)}
+                  sx={{
+                    "& .MuiOutlinedInput-root": {
+                      borderRadius: 2,
+                      bgcolor: "#ffffff",
+                      "& fieldset": { borderColor: "#e2e8f0" },
+                      "&:hover fieldset": { borderColor: "#cbd5e1" },
+                    },
+                  }}
+                  InputProps={{
+                    startAdornment: (
+                      <InputAdornment position="start">
+                        <SearchIcon fontSize="small" sx={{ color: "#94a3b8" }} />
+                      </InputAdornment>
+                    ),
+                    endAdornment: searchInput ? (
+                      <InputAdornment position="end">
+                        <IconButton
+                          size="small"
+                          aria-label="Limpiar texto de búsqueda"
+                          onClick={() => setSearchInput("")}
+                        >
+                          <ClearIcon fontSize="small" />
+                        </IconButton>
+                      </InputAdornment>
+                    ) : null,
+                  }}
+                />
+              </Box>
 
-              <FormControl size="small" sx={{ minWidth: { xs: "100%", md: 170 } }}>
-                <InputLabel id="filter-status-label">Estado de cuenta</InputLabel>
-                <Select
-                  labelId="filter-status-label"
-                  value={filters.activo || "TODOS"}
-                  label="Estado de cuenta"
-                  onChange={handleStatusChange}
+              <Box sx={{ minWidth: { xs: "100%", md: 190 } }}>
+                <Typography
+                  variant="caption"
+                  sx={{ fontWeight: 600, color: "#334155", display: "block", mb: 0.6 }}
                 >
-                  <MenuItem value="TODOS">Todos los estados</MenuItem>
-                  <MenuItem value="true">Activos</MenuItem>
-                  <MenuItem value="false">Inactivos</MenuItem>
-                </Select>
-              </FormControl>
+                  Filtrar por rol
+                </Typography>
+                <FormControl fullWidth size="small">
+                  <Select
+                    value={filters.rol || "TODOS"}
+                    onChange={handleRoleChange}
+                    sx={{
+                      borderRadius: 2,
+                      bgcolor: "#ffffff",
+                      "& .MuiOutlinedInput-notchedOutline": { borderColor: "#e2e8f0" },
+                      "&:hover .MuiOutlinedInput-notchedOutline": {
+                        borderColor: "#cbd5e1",
+                      },
+                    }}
+                  >
+                    <MenuItem value="TODOS">Todos los roles</MenuItem>
+                    <MenuItem value="ADMIN">Administrador</MenuItem>
+                    <MenuItem value="COMITE">Comité científico</MenuItem>
+                    <MenuItem value="AUTOR">Autor</MenuItem>
+                  </Select>
+                </FormControl>
+              </Box>
+
+              <Box sx={{ minWidth: { xs: "100%", md: 180 } }}>
+                <Typography
+                  variant="caption"
+                  sx={{ fontWeight: 600, color: "#334155", display: "block", mb: 0.6 }}
+                >
+                  Estado de cuenta
+                </Typography>
+                <FormControl fullWidth size="small">
+                  <Select
+                    value={filters.activo || "TODOS"}
+                    onChange={handleStatusChange}
+                    sx={{
+                      borderRadius: 2,
+                      bgcolor: "#ffffff",
+                      "& .MuiOutlinedInput-notchedOutline": { borderColor: "#e2e8f0" },
+                      "&:hover .MuiOutlinedInput-notchedOutline": {
+                        borderColor: "#cbd5e1",
+                      },
+                    }}
+                  >
+                    <MenuItem value="TODOS">Todos los estados</MenuItem>
+                    <MenuItem value="true">Activos</MenuItem>
+                    <MenuItem value="false">Inactivos</MenuItem>
+                  </Select>
+                </FormControl>
+              </Box>
 
               <Button
                 variant="outlined"
-                color="secondary"
-                size="medium"
-                startIcon={<FilterAltOffIcon />}
                 onClick={handleClearFilters}
                 disabled={!hasActiveFilters || loading}
-                sx={{ whiteSpace: "nowrap", height: 40 }}
+                sx={{
+                  height: 40,
+                  px: 2,
+                  borderRadius: 2,
+                  borderColor: "#e2e8f0",
+                  bgcolor: "#f8fafc",
+                  color: "#475569",
+                  fontWeight: 600,
+                  textTransform: "none",
+                  whiteSpace: "nowrap",
+                  "&:hover": {
+                    borderColor: "#cbd5e1",
+                    bgcolor: "#f1f5f9",
+                  },
+                }}
               >
-                Limpiar Filtros
+                Limpiar filtros
               </Button>
             </Stack>
           </Stack>
         </Box>
 
         {error && (
-          <Alert severity="error" sx={{ m: 2 }}>
+          <Alert severity="error" sx={{ mx: 3, mb: 2, borderRadius: 2 }}>
             {error}
           </Alert>
         )}
 
-        <TableContainer sx={{ maxHeight: 520, overflowX: "auto" }}>
-          <Table stickyHeader size="medium" aria-label="Tabla de directorio de usuarios">
+        <TableContainer sx={{ overflowX: "auto" }}>
+          <Table size="medium" aria-label="Tabla de directorio de usuarios">
             <TableHead>
-              <TableRow>
-                <TableCell sx={{ fontWeight: 700, minWidth: 200 }}>
+              <TableRow sx={{ bgcolor: "#f1f5f9" }}>
+                <TableCell
+                  sx={{
+                    fontWeight: 600,
+                    fontSize: "0.75rem",
+                    letterSpacing: "0.04em",
+                    color: "#64748b",
+                    textTransform: "uppercase",
+                    py: 1.5,
+                    pl: 3,
+                    whiteSpace: "nowrap",
+                    borderBottom: "1px solid #e2e8f0",
+                  }}
+                >
                   <TableSortLabel
                     active={orderBy === "nombres"}
                     direction={orderBy === "nombres" ? order : "asc"}
@@ -386,7 +501,18 @@ export default function UsersDirectoryTable({
                   </TableSortLabel>
                 </TableCell>
 
-                <TableCell sx={{ fontWeight: 700, minWidth: 220 }}>
+                <TableCell
+                  sx={{
+                    fontWeight: 600,
+                    fontSize: "0.75rem",
+                    letterSpacing: "0.04em",
+                    color: "#64748b",
+                    textTransform: "uppercase",
+                    py: 1.5,
+                    whiteSpace: "nowrap",
+                    borderBottom: "1px solid #e2e8f0",
+                  }}
+                >
                   <TableSortLabel
                     active={orderBy === "correo"}
                     direction={orderBy === "correo" ? order : "asc"}
@@ -396,7 +522,18 @@ export default function UsersDirectoryTable({
                   </TableSortLabel>
                 </TableCell>
 
-                <TableCell sx={{ fontWeight: 700, minWidth: 180 }}>
+                <TableCell
+                  sx={{
+                    fontWeight: 600,
+                    fontSize: "0.75rem",
+                    letterSpacing: "0.04em",
+                    color: "#64748b",
+                    textTransform: "uppercase",
+                    py: 1.5,
+                    whiteSpace: "nowrap",
+                    borderBottom: "1px solid #e2e8f0",
+                  }}
+                >
                   <TableSortLabel
                     active={orderBy === "afiliacion"}
                     direction={orderBy === "afiliacion" ? order : "asc"}
@@ -406,11 +543,51 @@ export default function UsersDirectoryTable({
                   </TableSortLabel>
                 </TableCell>
 
-                <TableCell sx={{ fontWeight: 700, minWidth: 130 }}>País</TableCell>
-                <TableCell sx={{ fontWeight: 700, minWidth: 210 }}>Roles asignados</TableCell>
-                <TableCell sx={{ fontWeight: 700, minWidth: 220 }}>Especialidades</TableCell>
+                <TableCell
+                  sx={{
+                    fontWeight: 600,
+                    fontSize: "0.75rem",
+                    letterSpacing: "0.04em",
+                    color: "#64748b",
+                    textTransform: "uppercase",
+                    py: 1.5,
+                    whiteSpace: "nowrap",
+                    borderBottom: "1px solid #e2e8f0",
+                  }}
+                >
+                  País
+                </TableCell>
+
+                <TableCell
+                  sx={{
+                    fontWeight: 600,
+                    fontSize: "0.75rem",
+                    letterSpacing: "0.04em",
+                    color: "#64748b",
+                    textTransform: "uppercase",
+                    py: 1.5,
+                    whiteSpace: "nowrap",
+                    borderBottom: "1px solid #e2e8f0",
+                  }}
+                >
+                  Roles asignados
+                </TableCell>
+
                 {hasActionsColumn && (
-                  <TableCell align="right" sx={{ fontWeight: 700, minWidth: 220 }}>
+                  <TableCell
+                    align="right"
+                    sx={{
+                      fontWeight: 600,
+                      fontSize: "0.75rem",
+                      letterSpacing: "0.04em",
+                      color: "#64748b",
+                      textTransform: "uppercase",
+                      py: 1.5,
+                      pr: 3,
+                      whiteSpace: "nowrap",
+                      borderBottom: "1px solid #e2e8f0",
+                    }}
+                  >
                     Acciones
                   </TableCell>
                 )}
@@ -420,8 +597,8 @@ export default function UsersDirectoryTable({
             <TableBody>
               {loading ? (
                 <TableRow>
-                  <TableCell colSpan={hasActionsColumn ? 7 : 6} align="center" sx={{ py: 6 }}>
-                    <CircularProgress size={32} />
+                  <TableCell colSpan={hasActionsColumn ? 6 : 5} align="center" sx={{ py: 6 }}>
+                    <CircularProgress size={30} />
                     <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
                       Consultando usuarios...
                     </Typography>
@@ -429,8 +606,8 @@ export default function UsersDirectoryTable({
                 </TableRow>
               ) : paginatedUsers.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={hasActionsColumn ? 7 : 6} align="center" sx={{ py: 5 }}>
-                    <Typography variant="body1" color="text.secondary">
+                  <TableCell colSpan={hasActionsColumn ? 6 : 5} align="center" sx={{ py: 5 }}>
+                    <Typography variant="body2" color="text.secondary">
                       No se encontraron usuarios con los criterios seleccionados.
                     </Typography>
                   </TableCell>
@@ -440,50 +617,70 @@ export default function UsersDirectoryTable({
                   <TableRow
                     key={user.id || user.correo || index}
                     hover
-                    sx={{ "&:last-child td, &:last-child th": { border: 0 } }}
+                    sx={{
+                      "& td": {
+                        borderBottom: "1px solid #f1f5f9",
+                        py: 2,
+                        whiteSpace: "nowrap",
+                      },
+                    }}
                   >
-                    <TableCell>
-                      <Typography variant="body2" fontWeight={500}>
+                    <TableCell sx={{ pl: 3 }}>
+                      <Typography variant="body2" sx={{ fontWeight: 600, color: "#0f172a" }}>
                         {((user.nombres || "") + " " + (user.apellidos || "")).trim() || "—"}
                       </Typography>
                     </TableCell>
 
-                    <TableCell>{user.correo || "—"}</TableCell>
-                    <TableCell>{user.afiliacion || "—"}</TableCell>
-                    <TableCell>{user.pais || "—"}</TableCell>
+                    <TableCell sx={{ color: "#64748b", fontSize: "0.875rem" }}>
+                      {user.correo || "—"}
+                    </TableCell>
+
+                    <TableCell sx={{ color: "#475569", fontSize: "0.875rem" }}>
+                      {user.afiliacion || "—"}
+                    </TableCell>
+
+                    <TableCell sx={{ color: "#475569", fontSize: "0.875rem" }}>
+                      {user.pais || "—"}
+                    </TableCell>
+
                     <TableCell>{renderRoles(user.roles)}</TableCell>
-                    <TableCell>{renderEspecialidades(user.especialidades)}</TableCell>
+
                     {hasActionsColumn && (
-                      <TableCell align="right">
-                        <Stack direction="row" spacing={1} justifyContent="flex-end">
+                      <TableCell align="right" sx={{ pr: 3 }}>
+                        <Stack direction="row" spacing={0.5} justifyContent="flex-end">
                           {onEditUser && (
-                            <Tooltip title="Editar datos y roles">
-                              <Button
+                            <Tooltip title="Editar usuario y roles">
+                              <IconButton
                                 size="small"
-                                variant="outlined"
-                                startIcon={<EditIcon fontSize="small" />}
                                 onClick={() => onEditUser(user)}
-                                sx={{ textTransform: "none", borderRadius: 1.5 }}
+                                sx={{
+                                  color: "#475569",
+                                  border: "1px solid #e2e8f0",
+                                  borderRadius: 1.5,
+                                  "&:hover": { bgcolor: "#f8fafc", color: "#245CD6" },
+                                }}
                               >
-                                Editar
-                              </Button>
+                                <EditIcon fontSize="small" />
+                              </IconButton>
                             </Tooltip>
                           )}
                           {onDeactivateUser && user.activo !== false && (
-                            <Tooltip title="Revocar acceso del usuario">
-                              <Button
+                            <Tooltip title="Dar de baja">
+                              <IconButton
                                 size="small"
-                                variant="outlined"
-                                color="error"
-                                startIcon={<PersonOffIcon fontSize="small" />}
                                 onClick={() => {
                                   setDeactivateError("");
                                   setUserToDeactivate(user);
                                 }}
-                                sx={{ textTransform: "none", borderRadius: 1.5 }}
+                                sx={{
+                                  color: "#dc2626",
+                                  border: "1px solid #fee2e2",
+                                  borderRadius: 1.5,
+                                  "&:hover": { bgcolor: "#fef2f2" },
+                                }}
                               >
-                                Dar de baja
-                              </Button>
+                                <PersonOffIcon fontSize="small" />
+                              </IconButton>
                             </Tooltip>
                           )}
                         </Stack>
@@ -496,22 +693,46 @@ export default function UsersDirectoryTable({
           </Table>
         </TableContainer>
 
-        <TablePagination
-          component="div"
-          count={sortedUsers.length}
-          page={page}
-          onPageChange={(_, newPage) => setPage(newPage)}
-          rowsPerPage={rowsPerPage}
-          onRowsPerPageChange={(event) => {
-            setRowsPerPage(parseInt(event.target.value, 10));
-            setPage(0);
+        {/* Pie de tabla con conteo a la izquierda y paginación a la derecha */}
+        <Box
+          sx={{
+            px: 3,
+            py: 1,
+            display: "flex",
+            flexDirection: { xs: "column", sm: "row" },
+            alignItems: { xs: "flex-start", sm: "center" },
+            justifyContent: "space-between",
           }}
-          rowsPerPageOptions={[5, 10, 25, 50]}
-          labelRowsPerPage="Filas por página:"
-          labelDisplayedRows={({ from, to, count }) =>
-            from + "–" + to + " de " + (count !== -1 ? count : "más de " + to)
-          }
-        />
+        >
+          <Typography variant="caption" sx={{ color: "#64748b" }}>
+            {sortedUsers.length} usuarios encontrados
+          </Typography>
+
+          <TablePagination
+            component="div"
+            count={sortedUsers.length}
+            page={page}
+            onPageChange={(_, newPage) => setPage(newPage)}
+            rowsPerPage={rowsPerPage}
+            onRowsPerPageChange={(event) => {
+              setRowsPerPage(parseInt(event.target.value, 10));
+              setPage(0);
+            }}
+            rowsPerPageOptions={[5, 10, 25, 50]}
+            labelRowsPerPage="Filas por página:"
+            labelDisplayedRows={({ from, to, count }) =>
+              from + "–" + to + " de " + (count !== -1 ? count : "más de " + to)
+            }
+            sx={{
+              border: 0,
+              ".MuiTablePagination-toolbar": { minHeight: 44, px: 0 },
+              ".MuiTablePagination-selectLabel, .MuiTablePagination-displayedRows": {
+                fontSize: "0.75rem",
+                color: "#64748b",
+              },
+            }}
+          />
+        </Box>
       </Paper>
 
       <Dialog
