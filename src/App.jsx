@@ -5,15 +5,18 @@ import {
   Alert,
   Box,
   Button,
-  Card,
-  CardContent,
   Container,
+  Grid,
   Snackbar,
   Stack,
   Typography,
 } from "@mui/material";
+import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
+import WarningAmberRoundedIcon from "@mui/icons-material/WarningAmberRounded";
+import VerifiedUserOutlinedIcon from "@mui/icons-material/VerifiedUserOutlined";
+import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import CreateUserDialogPreview from "./components/CreateUserDialogPreview.jsx";
-import PresentationApprovalPage from './components/PresentationApprovalPage';
+import PresentationApprovalPage from "./components/PresentationApprovalPage";
 import RegisterForm from "./components/RegisterForm";
 import LoginPage from "./components/LoginPage.jsx";
 import Navbar from "./components/Navbar.jsx";
@@ -40,9 +43,21 @@ import "./recovery.css";
 const API_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 
 const MENUS_POR_ROL = {
-  AUTOR: ["Mis artículos", "Enviar nueva ponencia", "Estado de evaluaciones"],
-  COMITE: ["Artículos asignados","Evaluaciones pendientes","Asignar revisores","Catálogo de artículos"],
-  ADMIN: ["Gestión de usuarios", "Configuración de eventos", "Reportes globales"],
+  AUTOR: ["Panel de autor", "Mis artículos", "Enviar nueva ponencia"],
+  COMITE: ["Artículos asignados", "Asignar revisores", "Catálogo de artículos"],
+  ADMIN: ["Gestión de usuarios", "Configuración de eventos", "Catálogo de artículos"],
+};
+
+const BREADCRUMB_BY_ROLE = {
+  ADMIN: ["Administración", "Gestión de usuarios"],
+  COMITE: ["Comité científico", "Panel principal"],
+  AUTOR: ["Mi espacio", "Panel de autor"],
+};
+
+const SUBTITLE_BY_ROLE = {
+  ADMIN: "Administra cuentas y asigna roles y líneas temáticas.",
+  COMITE: "Gestiona revisiones asignadas, evaluadores y catálogo de artículos.",
+  AUTOR: "Postula tus ponencias y consulta el estado de tus evaluaciones.",
 };
 
 function AuthScreen({ mostrarRegistro, setMostrarRegistro, startSession }) {
@@ -131,7 +146,7 @@ function AdminUsersDirectorySection() {
   if (!canManageUsers) return null;
 
   return (
-    <Box sx={{ mt: 2 }}>
+    <Box>
       <UsersDirectoryTable
         users={users}
         loading={loading}
@@ -145,6 +160,7 @@ function AdminUsersDirectorySection() {
           setSuccessMessage("Usuario dado de baja correctamente.");
           fetchUsers();
         }}
+        headerActions={<CreateUserDialogPreview onUserCreated={() => fetchUsers()} />}
       />
 
       <EditUserDialog
@@ -176,18 +192,63 @@ function AdminUsersDirectorySection() {
   );
 }
 
+function AppFooter() {
+  return (
+    <Box
+      component="footer"
+      sx={{
+        mt: "auto",
+        py: 2.5,
+        borderTop: "1px solid #e2e8f0",
+        bgcolor: "#f8fafc",
+      }}
+    >
+      <Container maxWidth="xl">
+        <Stack
+          direction={{ xs: "column", sm: "row" }}
+          justifyContent="space-between"
+          alignItems="center"
+          spacing={1}
+        >
+          <Typography variant="caption" sx={{ color: "#64748b" }}>
+            © 2026 nexo · Gestión académica conectada
+          </Typography>
+          <Typography variant="caption" sx={{ color: "#64748b" }}>
+            Centro de ayuda · Privacidad · Contactar soporte
+          </Typography>
+        </Stack>
+      </Container>
+    </Box>
+  );
+}
+
 export default function App() {
   const navigate = useNavigate();
   const { isAuthenticated, user, activeRole, startSession, hasActiveRole } = useAuth();
   const [mostrarRegistro, setMostrarRegistro] = useState(false);
   const [selectedArticleId, setSelectedArticleId] = useState(null);
   const menusActivos = MENUS_POR_ROL[activeRole] || [];
+  const breadcrumbs = BREADCRUMB_BY_ROLE[activeRole] || ["Inicio", "Panel principal"];
+  const subtitle =
+    SUBTITLE_BY_ROLE[activeRole] || "Gestiona tus actividades dentro de la conferencia.";
 
   return (
     <Routes>
-      <Route path="/configuracion-conferencia" element={
-        !isAuthenticated || !user ? <Navigate to="/login" replace /> : hasActiveRole(["ADMIN", "COMITE"]) ? <><Navbar /><ConferenceSettingsPage /></> : <Navigate to="/" replace />
-      } />
+      <Route
+        path="/configuracion-conferencia"
+        element={
+          !isAuthenticated || !user ? (
+            <Navigate to="/login" replace />
+          ) : hasActiveRole(["ADMIN", "COMITE"]) ? (
+            <>
+              <Navbar />
+              <ConferenceSettingsPage />
+            </>
+          ) : (
+            <Navigate to="/" replace />
+          )
+        }
+      />
       <Route
         path="/recuperacion"
         element={
@@ -232,90 +293,200 @@ export default function App() {
           !isAuthenticated || !user ? (
             <Navigate to="/login" replace />
           ) : (
-            <Box sx={{ minHeight: "100vh", bgcolor: "#f8fafc" }}>
+            <Box
+              sx={{
+                minHeight: "100vh",
+                bgcolor: "#f8fafc",
+                display: "flex",
+                flexDirection: "column",
+              }}
+            >
               <Navbar />
 
-              <Container maxWidth="lg" sx={{ py: 4 }}>
-                <Card elevation={1}>
-                  <CardContent>
-                    <Stack spacing={2.5}>
-                      <Typography variant="h5" fontWeight={700}>
-                        Panel Principal
-                      </Typography>
-
-                      <Alert severity="info">
-                        Sesión iniciada como <strong>{user.nombre}</strong>. Rol activo actual:{" "}
-                        <strong>{activeRole || "Sin rol asignado"}</strong>.
-                      </Alert>
-
-                      <Box>
-                        <Typography variant="subtitle2" color="text.secondary" gutterBottom>
-                          Menú habilitado para el rol activo:
+              {activeRole === "AUTOR" ? (
+                <Box sx={{ flexGrow: 1 }}>
+                  <MyArticlesTable
+                    isDashboard
+                    onNewArticle={() => navigate("/articulos/nuevo")}
+                    onSelectArticle={(article) => setSelectedArticleId(article.id)}
+                    onEditArticle={(article) =>
+                      navigate(`/articulos/${article.id}/editar`)
+                    }
+                    onDeliverCorrection={(article) =>
+                      navigate(`/articulos/${article.id}/version-corregida`)
+                    }
+                  />
+                  <ArticleDetailModal
+                    open={Boolean(selectedArticleId)}
+                    articleId={selectedArticleId}
+                    onClose={() => setSelectedArticleId(null)}
+                  />
+                </Box>
+              ) : (
+                <Container maxWidth="xl" sx={{ py: 3.5, flexGrow: 1 }}>
+                  <Stack spacing={3}>
+                    {/* Breadcrumb y título principal */}
+                    <Box>
+                      <Stack
+                        direction="row"
+                        spacing={0.5}
+                        alignItems="center"
+                        sx={{ mb: 1, color: "#64748b" }}
+                      >
+                        <Typography variant="caption" sx={{ color: "#64748b" }}>
+                          {breadcrumbs[0]}
                         </Typography>
-                        <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-                          {menusActivos.map((opcion) => (
-                            <Button
-                              key={opcion}
-                              variant="outlined"
-                              size="small"
-                              onClick={() => {
-                                if (opcion === "Mis artículos") {
-                                  navigate("/mis-articulos");
-                                } else if (opcion === "Enviar nueva ponencia") {
-                                  navigate("/articulos/nuevo");
-                                } else if (
-                                  opcion === "Artículos asignados" ||
-                                  opcion === "Evaluaciones pendientes"
-                                ) {
-                                  navigate("/revisiones/asignadas");
-                                } else if (opcion === "Asignar revisores") {
-                                  navigate("/revisiones/asignacion-sugerida");
-                                } else if (opcion === "Catálogo de artículos") {
-                                  navigate("/ArticlesCatalog");
-                                } else if (opcion === "Configuración de eventos") {
-                                  navigate("/configuracion-conferencia");
-                                }
-                              }}
-                              sx={{ textTransform: "none" }}
+                        <ChevronRightIcon sx={{ fontSize: 14, color: "#94a3b8" }} />
+                        <Typography
+                          variant="caption"
+                          sx={{ fontWeight: 600, color: "#334155" }}
+                        >
+                          {breadcrumbs[1]}
+                        </Typography>
+                      </Stack>
+
+                      <Typography
+                        variant="h4"
+                        sx={{ fontWeight: 800, color: "#0f172a", letterSpacing: "-0.02em" }}
+                      >
+                        Panel principal
+                      </Typography>
+                      <Typography variant="body2" sx={{ color: "#64748b", mt: 0.5 }}>
+                        {subtitle}
+                      </Typography>
+                    </Box>
+
+                    {/* Accesos rápidos en móvil/tablet (en escritorio están en el Navbar) */}
+                    <Box sx={{ display: { xs: "block", lg: "none" } }}>
+                      <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+                        {menusActivos.map((opcion) => (
+                          <Button
+                            key={opcion}
+                            variant="outlined"
+                            size="small"
+                            onClick={() => {
+                              if (opcion === "Artículos asignados") {
+                                navigate("/revisiones/asignadas");
+                              } else if (opcion === "Asignar revisores") {
+                                navigate("/revisiones/asignacion-sugerida");
+                              } else if (opcion === "Catálogo de artículos") {
+                                navigate("/ArticlesCatalog");
+                              } else if (opcion === "Configuración de eventos") {
+                                navigate("/configuracion-conferencia");
+                              }
+                            }}
+                            sx={{ textTransform: "none", borderRadius: 2 }}
+                          >
+                            {opcion}
+                          </Button>
+                        ))}
+                      </Stack>
+                    </Box>
+
+                    {/* Tarjetas informativas lado a lado */}
+                    <Grid container spacing={2}>
+                      <Grid size={{ xs: 12, md: 6 }}>
+                        <Box
+                          sx={{
+                            p: 2,
+                            borderRadius: 2.5,
+                            bgcolor: "#eff6ff",
+                            display: "flex",
+                            alignItems: "center",
+                            gap: 1.5,
+                            height: "100%",
+                          }}
+                        >
+                          <InfoOutlinedIcon sx={{ color: "#2563eb", fontSize: 20 }} />
+                          <Box>
+                            <Typography
+                              variant="body2"
+                              sx={{ fontWeight: 700, color: "#1d4ed8", lineHeight: 1.25 }}
                             >
-                              {opcion}
-                            </Button>
-                          ))}
-                        </Stack>
-                      </Box>
+                              Sesión iniciada
+                            </Typography>
+                            <Typography
+                              variant="caption"
+                              sx={{ color: "#2563eb", display: "block", mt: 0.25 }}
+                            >
+                              {user.nombre} · Rol activo: {activeRole || "Sin rol asignado"}
+                            </Typography>
+                          </Box>
+                        </Box>
+                      </Grid>
 
-                      {hasActiveRole("ADMIN") && (
-                        <Stack spacing={2}>
-                          <Alert severity="warning">
-                            Permisos de <strong>Administrador</strong> activos: acceso habilitado a gestión
-                            de cuentas y parámetros del sistema.
-                          </Alert>
-                          <CreateUserDialogPreview />
-                          <AdminUsersDirectorySection />
-                        </Stack>
-                      )}
+                      <Grid size={{ xs: 12, md: 6 }}>
+                        {hasActiveRole("ADMIN") && (
+                          <Box
+                            sx={{
+                              p: 2,
+                              borderRadius: 2.5,
+                              bgcolor: "#fef3c7",
+                              display: "flex",
+                              alignItems: "center",
+                              gap: 1.5,
+                              height: "100%",
+                            }}
+                          >
+                            <WarningAmberRoundedIcon sx={{ color: "#92400e", fontSize: 20 }} />
+                            <Box>
+                              <Typography
+                                variant="body2"
+                                sx={{ fontWeight: 700, color: "#78350f", lineHeight: 1.25 }}
+                              >
+                                Permisos de administrador activos
+                              </Typography>
+                              <Typography
+                                variant="caption"
+                                sx={{ color: "#92400e", display: "block", mt: 0.25 }}
+                              >
+                                Acceso habilitado a gestión de cuentas y parámetros del sistema.
+                              </Typography>
+                            </Box>
+                          </Box>
+                        )}
 
-                      {hasActiveRole("COMITE") && (
-                        <Stack spacing={2}>
-                          <Alert severity="success">
-                            Permisos de <strong>Comité Científico</strong> activos: acceso habilitado a
-                            revisión y aval de artículos.
-                          </Alert>
-                          <CreateUserDialogPreview />
-                          <AdminUsersDirectorySection />
-                        </Stack>
-                      )}
+                        {hasActiveRole("COMITE") && (
+                          <Box
+                            sx={{
+                              p: 2,
+                              borderRadius: 2.5,
+                              bgcolor: "#dcfce7",
+                              display: "flex",
+                              alignItems: "center",
+                              gap: 1.5,
+                              height: "100%",
+                            }}
+                          >
+                            <VerifiedUserOutlinedIcon sx={{ color: "#15803d", fontSize: 20 }} />
+                            <Box>
+                              <Typography
+                                variant="body2"
+                                sx={{ fontWeight: 700, color: "#14532d", lineHeight: 1.25 }}
+                              >
+                                Permisos de Comité Científico activos
+                              </Typography>
+                              <Typography
+                                variant="caption"
+                                sx={{ color: "#166534", display: "block", mt: 0.25 }}
+                              >
+                                Acceso habilitado a revisión y aval de artículos.
+                              </Typography>
+                            </Box>
+                          </Box>
+                        )}
+                      </Grid>
+                    </Grid>
 
-                      {hasActiveRole("AUTOR") && (
-                        <Alert severity="info" variant="outlined">
-                          Permisos de <strong>Autor</strong> activos: acceso habilitado para postular y
-                          consultar tus artículos.
-                        </Alert>
-                      )}
-                    </Stack>
-                  </CardContent>
-                </Card>
-              </Container>
+                    {/* Directorio unificado de usuarios */}
+                    {(hasActiveRole("ADMIN") || hasActiveRole("COMITE")) && (
+                      <AdminUsersDirectorySection />
+                    )}
+                  </Stack>
+                </Container>
+              )}
+
+              <AppFooter />
             </Box>
           )
         }
@@ -350,18 +521,18 @@ export default function App() {
       />
 
       <Route
-          path="/articulos/:id/editar"
-          element={
-            !isAuthenticated || !user ? (
-              <Navigate to="/login" replace />
-            ) : (
-              <Box sx={{ minHeight: "100vh", bgcolor: "#f8fafc" }}>
-                <Navbar />
-                <SubmitArticleForm onCancel={() => navigate("/mis-articulos")} />
-              </Box>
-            )
-          }
-        />      
+        path="/articulos/:id/editar"
+        element={
+          !isAuthenticated || !user ? (
+            <Navigate to="/login" replace />
+          ) : (
+            <Box sx={{ minHeight: "100vh", bgcolor: "#f8fafc" }}>
+              <Navbar />
+              <SubmitArticleForm onCancel={() => navigate("/mis-articulos")} />
+            </Box>
+          )
+        }
+      />
 
       <Route
         path="/mis-articulos"
@@ -405,6 +576,7 @@ export default function App() {
           )
         }
       />
+
       <Route
         path="/revisiones/:articleId/aval-presentacion"
         element={
@@ -421,86 +593,91 @@ export default function App() {
         }
       />
 
-        <Route
-          path="/revisiones/:articleId/aval-publicacion"
-          element={
-            !isAuthenticated || !user ? (
-              <Navigate to="/login" replace />
-            ) : !hasActiveRole("COMITE") ? (
-              <Navigate to="/" replace />
-            ) : (
-              <Box sx={{ minHeight: "100vh", bgcolor: "#f8fafc" }}>
-                <Navbar />
-                <PublicationApprovalPage />
-              </Box>
-            )
-          }
-        />
-        <Route
-          path="/ArticlesCatalog"
-          element={
-            !isAuthenticated || !user ? (
-              <Navigate to="/login" replace />
-            ) : !hasActiveRole(["ADMIN", "COMITE"]) ? (
-              <Navigate to="/" replace />
-            ) : (
-              <Box sx={{ minHeight: "100vh", bgcolor: "#f8fafc" }}>
-                <Navbar />
-                <ArticlesCatalog
-                  fetchArticles={fetchArticles}
-                  onViewVerdict={(article) =>
-                    navigate(`/articulos/${article.id}/consolidado`)
-                  }
-                />
-              </Box>
-            )
-          }
-          />
-          <Route
-          path="/revisiones/asignacion-sugerida"
-          element={
-            !isAuthenticated || !user ? (
-              <Navigate to="/login" replace />
-            ) : !hasActiveRole("COMITE") ? (
-              <Navigate to="/" replace />
-            ) : (
-              <Box sx={{ minHeight: "100vh", bgcolor: "#f8fafc" }}>
-                <Navbar />
-                <AutomaticAssignmentPanel onBack={() => navigate("/")} />
-              </Box>
-            )
-          }
-        />
-          <Route
-                path="/articulos/:id/consolidado"
-                element={
-                  !isAuthenticated || !user ? (
-                    <Navigate to="/login" replace />
-                  ) : !hasActiveRole(["ADMIN", "COMITE"]) ? (
-                    <Navigate to="/" replace />
-                  ) : (
-                    <Box sx={{ minHeight: "100vh", bgcolor: "#f8fafc" }}>
-                      <Navbar />
-                      <ArbitrationConsolidation />
-                    </Box>
-                  )
+      <Route
+        path="/revisiones/:articleId/aval-publicacion"
+        element={
+          !isAuthenticated || !user ? (
+            <Navigate to="/login" replace />
+          ) : !hasActiveRole("COMITE") ? (
+            <Navigate to="/" replace />
+          ) : (
+            <Box sx={{ minHeight: "100vh", bgcolor: "#f8fafc" }}>
+              <Navbar />
+              <PublicationApprovalPage />
+            </Box>
+          )
+        }
+      />
+
+      <Route
+        path="/ArticlesCatalog"
+        element={
+          !isAuthenticated || !user ? (
+            <Navigate to="/login" replace />
+          ) : !hasActiveRole(["ADMIN", "COMITE"]) ? (
+            <Navigate to="/" replace />
+          ) : (
+            <Box sx={{ minHeight: "100vh", bgcolor: "#f8fafc" }}>
+              <Navbar />
+              <ArticlesCatalog
+                fetchArticles={fetchArticles}
+                onViewVerdict={(article) =>
+                  navigate(`/articulos/${article.id}/consolidado`)
                 }
               />
-          <Route
-            path="/articulos/:id/version-corregida"
-            element={
-              !isAuthenticated || !user ? (
-                <Navigate to="/login" replace />
-              ) : (
-                <Box sx={{ minHeight: "100vh", bgcolor: "#f8fafc" }}>
-                  <Navbar />
-                  <CorrectedVersionDeliveryPanel
-                    onBack={() => navigate("/mis-articulos")}
-                  />
-                </Box>
-              )
-            }
-          />
+            </Box>
+          )
+        }
+      />
+
+      <Route
+        path="/revisiones/asignacion-sugerida"
+        element={
+          !isAuthenticated || !user ? (
+            <Navigate to="/login" replace />
+          ) : !hasActiveRole("COMITE") ? (
+            <Navigate to="/" replace />
+          ) : (
+            <Box sx={{ minHeight: "100vh", bgcolor: "#f8fafc" }}>
+              <Navbar />
+              <AutomaticAssignmentPanel onBack={() => navigate("/")} />
+            </Box>
+          )
+        }
+      />
+
+      <Route
+        path="/articulos/:id/consolidado"
+        element={
+          !isAuthenticated || !user ? (
+            <Navigate to="/login" replace />
+          ) : !hasActiveRole(["ADMIN", "COMITE"]) ? (
+            <Navigate to="/" replace />
+          ) : (
+            <Box sx={{ minHeight: "100vh", bgcolor: "#f8fafc" }}>
+              <Navbar />
+              <ArbitrationConsolidation />
+            </Box>
+          )
+        }
+      />
+
+      <Route
+        path="/articulos/:id/version-corregida"
+        element={
+          !isAuthenticated || !user ? (
+            <Navigate to="/login" replace />
+          ) : (
+            <Box sx={{ minHeight: "100vh", bgcolor: "#f8fafc" }}>
+              <Navbar />
+              <CorrectedVersionDeliveryPanel
+                onBack={() => navigate("/mis-articulos")}
+              />
+            </Box>
+          )
+        }
+      />
+
       <Route
         path="*"
         element={<Navigate to={isAuthenticated ? "/" : "/login"} replace />}
