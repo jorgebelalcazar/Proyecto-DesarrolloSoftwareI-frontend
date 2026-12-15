@@ -16,6 +16,7 @@ import WarningAmberRoundedIcon from "@mui/icons-material/WarningAmberRounded";
 import VerifiedUserOutlinedIcon from "@mui/icons-material/VerifiedUserOutlined";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import CreateUserDialogPreview from "./components/CreateUserDialogPreview.jsx";
+import RoomsAndScheduleAdmin from "./components/RoomsAndScheduleAdmin.jsx";
 import PresentationApprovalPage from "./components/PresentationApprovalPage";
 import RegisterForm from "./components/RegisterForm";
 import LoginPage from "./components/LoginPage.jsx";
@@ -44,8 +45,13 @@ const API_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 
 const MENUS_POR_ROL = {
   AUTOR: ["Panel de autor", "Mis artículos", "Enviar nueva ponencia"],
-  COMITE: ["Artículos asignados", "Asignar revisores", "Catálogo de artículos"],
-  ADMIN: ["Gestión de usuarios", "Configuración de eventos", "Catálogo de artículos"],
+  COMITE: ["Artículos asignados", "Asignar revisores", "Catálogo de artículos", "Salas y franjas"],
+  ADMIN: [
+    "Gestión de usuarios",
+    "Configuración de eventos",
+    "Catálogo de artículos",
+    "Salas y franjas",
+  ],
 };
 
 const BREADCRUMB_BY_ROLE = {
@@ -250,6 +256,21 @@ export default function App() {
         }
       />
       <Route
+        path="/configuracion-salas"
+        element={
+          !isAuthenticated || !user ? (
+            <Navigate to="/login" replace />
+          ) : !hasActiveRole(["ADMIN", "COMITE"]) ? (
+            <Navigate to="/" replace />
+          ) : (
+            <Box sx={{ minHeight: "100vh", bgcolor: "#f8fafc" }}>
+              <Navbar />
+              <RoomsAndScheduleAdmin onBack={() => navigate("/")} />
+            </Box>
+          )
+        }
+      />
+      <Route
         path="/recuperacion"
         element={
           <div className="hu06-recovery">
@@ -373,6 +394,8 @@ export default function App() {
                                 navigate("/ArticlesCatalog");
                               } else if (opcion === "Configuración de eventos") {
                                 navigate("/configuracion-conferencia");
+                              } else if (opcion === "Salas y franjas") {
+                                navigate("/configuracion-salas");
                               }
                             }}
                             sx={{ textTransform: "none", borderRadius: 2 }}

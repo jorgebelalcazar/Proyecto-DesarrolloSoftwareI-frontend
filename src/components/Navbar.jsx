@@ -31,11 +31,13 @@ const NAV_ITEMS_BY_ROLE = {
     { label: "Artículos asignados", path: "/revisiones/asignadas" },
     { label: "Asignar revisores", path: "/revisiones/asignacion-sugerida" },
     { label: "Catálogo de artículos", path: "/ArticlesCatalog" },
+    { label: "Salas y franjas", path: "/configuracion-salas"},
   ],
   ADMIN: [
     { label: "Gestión de usuarios", path: "/" },
     { label: "Configuración de eventos", path: "/configuracion-conferencia" },
     { label: "Catálogo de artículos", path: "/ArticlesCatalog" },
+    { label: "Salas y franjas", path: "/configuracion-salas"},
   ],
 };
 
