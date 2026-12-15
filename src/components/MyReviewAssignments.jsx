@@ -170,6 +170,22 @@ export default function MyReviewAssignments({ onBack }) {
                             Revisar PDF corregido y registrar aval
                           </Button>
                         )}
+
+                        {isCompleted && (
+                            <Button
+                              variant="contained"
+                              color="primary"
+                              fullWidth
+                              sx={{ textTransform: "none" }}
+                              onClick={() =>
+                                navigate(
+                                  `/revisiones/${assignment.articulo_id}/aval-publicacion`
+                                )
+                              }
+                            >
+                              Revisar documentos finales y registrar aval de publicación
+                            </Button>
+                          )}
                         </Stack>
                         {!canDownload && <Typography variant="caption" color="text.secondary" align="center">El PDF no está disponible temporalmente.</Typography>}
                       </CardContent>

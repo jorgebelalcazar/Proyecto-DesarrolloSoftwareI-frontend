@@ -14,6 +14,7 @@ import {
 } from "@mui/material";
 import CreateUserDialogPreview from "./components/CreateUserDialogPreview.jsx";
 import RoomsAndScheduleAdmin from "./components/RoomsAndScheduleAdmin.jsx";
+import PresentationApprovalPage from './components/PresentationApprovalPage';
 import RegisterForm from "./components/RegisterForm";
 import LoginPage from "./components/LoginPage.jsx";
 import Navbar from "./components/Navbar.jsx";
@@ -29,7 +30,7 @@ import { deactivateUserByAdmin } from "./services/userAdminService";
 import MyArticlesTable from "./components/MyArticlesTable.jsx";
 import ArticleDetailModal from "./components/ArticleDetailModal.jsx";
 import MyReviewAssignments from "./components/MyReviewAssignments.jsx";
-import PresentationApprovalPage from "./components/PresentationApprovalPage.jsx";
+import PublicationApprovalPage from "./components/PublicationApprovalPage.jsx";
 import ArticlesCatalog from "./components/ArticlesCatalog.jsx";
 import { fetchArticles } from "./services/articlesService.js";
 import AutomaticAssignmentPanel from "./components/AutomaticAssignmentPanel.jsx";
@@ -437,6 +438,22 @@ export default function App() {
           )
         }
       />
+
+        <Route
+          path="/revisiones/:articleId/aval-publicacion"
+          element={
+            !isAuthenticated || !user ? (
+              <Navigate to="/login" replace />
+            ) : !hasActiveRole("COMITE") ? (
+              <Navigate to="/" replace />
+            ) : (
+              <Box sx={{ minHeight: "100vh", bgcolor: "#f8fafc" }}>
+                <Navbar />
+                <PublicationApprovalPage />
+              </Box>
+            )
+          }
+        />
         <Route
           path="/ArticlesCatalog"
           element={

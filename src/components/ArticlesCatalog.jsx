@@ -27,6 +27,7 @@ import {
 import { useSearchParams } from "react-router-dom";
 import { ARTICLE_LINES, ARTICLE_STATES } from "../constants/articleFilters";
 import AssignEvaluatorsDialog from "./AssignEvaluatorsDialog";
+import ArticleStatusBadge from "./ArticleStatusBadge";
 
 const emptyFilters = { linea: "", estado: "", texto: "" };
 
@@ -281,14 +282,14 @@ export default function ArticlesCatalog({ fetchArticles, onViewVerdict }) {
                 ) : (
                   articles.map((article) => {
                     const esAsignable = ["POSTULADO", "EN_REVISION"].includes(article.estado);
-                    const hasVerdict = ["APROBADO", "RECHAZADO"].includes(article.estado);
+                    const hasVerdict = ["APROBADO", "RECHAZADO", "NO_SELECCIONADO"].includes(article.estado);
                     return (
                       <TableRow key={article.id} hover>
                         <TableCell>{article.titulo}</TableCell>
                         <TableCell>{article.autores}</TableCell>
                         <TableCell>{article.linea}</TableCell>
                         <TableCell>
-                          <Chip size="small" label={article.estado} />
+                          <ArticleStatusBadge article={article} />
                         </TableCell>
                         <TableCell align="right">
                           <Button
