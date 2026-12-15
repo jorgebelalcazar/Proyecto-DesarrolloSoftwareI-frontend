@@ -1,9 +1,24 @@
 import { useRef, useState } from "react";
 import ReCAPTCHA from "react-google-recaptcha";
+import LayersRoundedIcon from "@mui/icons-material/LayersRounded";
+import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
+import {
+  Alert,
+  Box,
+  Button,
+  Card,
+  CardContent,
+  Divider,
+  Snackbar,
+  Stack,
+  TextField,
+  Typography,
+} from "@mui/material";
 import { requestRecoveryPin } from "../api/recovery.js";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const SITE_KEY = import.meta.env.VITE_RECAPTCHA_SITE_KEY || "";
+const FONT_FAMILY = "'Inter', system-ui, -apple-system, sans-serif";
 
 export default function RequestPinPage({ navigate }) {
   const [email, setEmail] = useState("");
@@ -47,119 +62,448 @@ export default function RequestPinPage({ navigate }) {
   const isLoading = status === "loading";
 
   return (
-    <main className="page-shell">
-      <section className="recovery-card" aria-labelledby="page-title">
-        <div className="brand-row">
-          <div className="brand-mark" aria-hidden="true">A</div>
-          <span>Portal académico</span>
-        </div>
-
-        <div className="step-track" aria-label="Paso 1 de 2">
-          <span className="step-dot active">1</span>
-          <span className="step-line" />
-          <span className="step-dot">2</span>
-          <span className="step-caption">SOLICITAR CÓDIGO</span>
-          <span className="step-caption second-caption">VERIFICAR CÓDIGO</span>
-        </div>
-
-        <div className="illustration" aria-hidden="true">
-          <svg viewBox="0 0 96 96" role="presentation">
-            <rect x="14" y="40" width="68" height="44" rx="12" fill="#e7efff" />
-            <path d="M29 40V30a19 19 0 0 1 38 0v10" fill="none" stroke="#3568d4" strokeWidth="7" strokeLinecap="round" />
-            <circle cx="48" cy="59" r="6" fill="#3568d4" />
-            <path d="M48 64v8" stroke="#3568d4" strokeWidth="5" strokeLinecap="round" />
-          </svg>
-        </div>
-
-        <p className="eyebrow">RECUPERACIÓN DE CUENTA</p>
-        <h1 id="page-title">¿Olvidaste tu contraseña?</h1>
-        <p className="intro">
-          No te preocupes. Escribe el correo asociado a tu cuenta y te enviaremos
-          un código para continuar.
-        </p>
-
-        <form onSubmit={handleSubmit} noValidate aria-busy={isLoading}>
-          <label htmlFor="email">Correo electrónico</label>
-          <input
-            id="email"
-            name="correo"
-            type="email"
-            autoComplete="email"
-            inputMode="email"
-            maxLength={254}
-            placeholder="nombre@correo.com"
-            value={email}
-            onChange={(event) => {
-              setEmail(event.target.value);
-              if (status === "error") {
-                setStatus("idle");
-                setError("");
-              }
+    <Box
+      sx={{
+        minHeight: "100dvh",
+        display: "flex",
+        flexDirection: "column",
+        justifyContent: "space-between",
+        bgcolor: "#f4f7fb",
+        fontFamily: FONT_FAMILY,
+      }}
+    >
+      {/* Barra superior pública */}
+      <Box
+        component="header"
+        sx={{
+          width: "100%",
+          bgcolor: "#ffffff",
+          borderBottom: "1px solid #e2e8f0",
+          px: { xs: 2.5, md: 5 },
+          py: 1.5,
+          display: "flex",
+          justifyContent: "flex-start",
+          alignItems: "center",
+        }}
+      >
+        <Stack direction="row" spacing={1.5} alignItems="center">
+          <Box
+            sx={{
+              width: 36,
+              height: 36,
+              borderRadius: 2,
+              bgcolor: "#245CD6",
+              color: "#ffffff",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              boxShadow: "0 2px 6px rgba(36, 92, 214, 0.25)",
             }}
-            disabled={isLoading || status === "success"}
-            aria-invalid={status === "error"}
-            aria-describedby={status === "error" ? "form-message" : "email-help"}
-            required
-          />
-          <p id="email-help" className="field-help">Usaremos este correo únicamente para enviarte el código.</p>
+          >
+            <LayersRoundedIcon sx={{ fontSize: 20 }} />
+          </Box>
+          <Box>
+            <Typography
+              variant="subtitle1"
+              sx={{
+                fontFamily: FONT_FAMILY,
+                fontWeight: 700,
+                color: "#0f172a",
+                lineHeight: 1.15,
+                fontSize: "0.95rem",
+              }}
+            >
+              Sistema de Gestión
+            </Typography>
+            <Typography
+              variant="caption"
+              sx={{
+                fontFamily: FONT_FAMILY,
+                color: "#64748b",
+                fontWeight: 600,
+                letterSpacing: "0.06em",
+                fontSize: "0.62rem",
+                display: "block",
+                mt: 0.15,
+              }}
+            >
+              CONGRESOS ACADÉMICOS
+            </Typography>
+          </Box>
+        </Stack>
+      </Box>
 
-          <div style={{ margin: "16px 0", display: "flex", justifyContent: "center" }}>
-            {SITE_KEY ? (
-              <ReCAPTCHA
-                ref={recaptchaRef}
-                sitekey={SITE_KEY}
-                onChange={(token) => {
-                  setCaptchaToken(token || "");
-                  if (status === "error") {
-                    setStatus("idle");
-                    setError("");
-                  }
+      {/* Contenedor central */}
+      <Box
+        sx={{
+          flexGrow: 1,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          px: 2,
+          py: 2.5,
+        }}
+      >
+        <Card
+          elevation={0}
+          sx={{
+            width: "100%",
+            maxWidth: 510,
+            border: "1px solid #e2e8f0",
+            borderRadius: 4,
+            bgcolor: "#ffffff",
+            boxShadow: "0 4px 24px rgba(15, 23, 42, 0.04)",
+          }}
+        >
+          <CardContent
+            sx={{
+              p: { xs: 3.5, sm: 5 },
+              "&:last-child": { pb: { xs: 3.5, sm: 4.5 } },
+            }}
+          >
+            <Stack spacing={3}>
+              {/* Indicador de pasos */}
+              <Box
+                aria-label="Paso 1 de 2"
+                sx={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 2,
                 }}
-                onExpired={() => setCaptchaToken("")}
-              />
-            ) : (
-              <div className="notice error" role="alert">
-                <span className="notice-icon" aria-hidden="true">!</span>
-                <span>Falta configurar <strong>VITE_RECAPTCHA_SITE_KEY</strong> en el archivo <code>.env</code>.</span>
-              </div>
-            )}
-          </div>
+              >
+                <Stack direction="row" spacing={1} alignItems="center">
+                  <Box
+                    sx={{
+                      width: 24,
+                      height: 24,
+                      borderRadius: "50%",
+                      bgcolor: "#245CD6",
+                      color: "#ffffff",
+                      fontFamily: FONT_FAMILY,
+                      fontSize: "0.75rem",
+                      fontWeight: 700,
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                    }}
+                  >
+                    1
+                  </Box>
+                  <Typography
+                    variant="caption"
+                    sx={{
+                      fontFamily: FONT_FAMILY,
+                      fontWeight: 700,
+                      color: "#245CD6",
+                      fontSize: "0.7rem",
+                    }}
+                  >
+                    SOLICITAR CÓDIGO
+                  </Typography>
+                </Stack>
 
-          {status === "error" && (
-            <div id="form-message" className="notice error" role="alert">
-              <span className="notice-icon" aria-hidden="true">!</span>
-              <span>{error}</span>
-            </div>
-          )}
+                <Box sx={{ flexGrow: 1, height: "1px", bgcolor: "#e2e8f0" }} />
 
-          {status === "success" && (
-            <div className="notice success" role="status" aria-live="polite">
-              <span className="notice-icon" aria-hidden="true">✓</span>
-              <span>Solicitud recibida. Si existe una cuenta, enviaremos el código al correo indicado.</span>
-            </div>
-          )}
+                <Stack direction="row" spacing={1} alignItems="center">
+                  <Box
+                    sx={{
+                      width: 24,
+                      height: 24,
+                      borderRadius: "50%",
+                      bgcolor: "#f1f5f9",
+                      color: "#64748b",
+                      fontFamily: FONT_FAMILY,
+                      fontSize: "0.75rem",
+                      fontWeight: 700,
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                    }}
+                  >
+                    2
+                  </Box>
+                  <Typography
+                    variant="caption"
+                    sx={{
+                      fontFamily: FONT_FAMILY,
+                      fontWeight: 600,
+                      color: "#94a3b8",
+                      fontSize: "0.7rem",
+                    }}
+                  >
+                    VERIFICAR CÓDIGO
+                  </Typography>
+                </Stack>
+              </Box>
 
-          <button className="primary-button" type="submit" disabled={isLoading || status === "success"}>
-            {isLoading ? (
-              <><span className="spinner" aria-hidden="true" /> Enviando código…</>
-            ) : status === "success" ? (
-              <>Continuando <span aria-hidden="true">→</span></>
-            ) : (
-              <>Enviar código <span aria-hidden="true">→</span></>
-            )}
-          </button>
-        </form>
-        
-        <button className="text-button" type="button" onClick={() => navigate("/login")}>
-          <span aria-hidden="true">←</span> Volver al inicio de sesión
-        </button>
+              {/* Encabezado */}
+              <Box>
+                <Box
+                  component="span"
+                  sx={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 0.6,
+                    px: 1.5,
+                    py: 0.4,
+                    borderRadius: 1.5,
+                    bgcolor: "#eff6ff",
+                    color: "#245CD6",
+                    fontFamily: FONT_FAMILY,
+                    fontSize: "0.75rem",
+                    fontWeight: 600,
+                    mb: 1.5,
+                  }}
+                >
+                  <LockOutlinedIcon sx={{ fontSize: 14 }} />
+                  Recuperación de cuenta
+                </Box>
 
-        <footer className="card-footer">
-          <span className="footer-lock" aria-hidden="true">◈</span>
-          Tu información está protegida
-        </footer>
-      </section>
-      <p className="page-note">¿Necesitas ayuda? Contacta al equipo de soporte.</p>
-    </main>
+                <Typography
+                  variant="h4"
+                  component="h1"
+                  sx={{
+                    fontFamily: FONT_FAMILY,
+                    fontWeight: 800,
+                    color: "#0f172a",
+                    fontSize: "1.75rem",
+                    letterSpacing: "-0.02em",
+                  }}
+                >
+                  ¿Olvidaste tu contraseña?
+                </Typography>
+                <Typography
+                  variant="body2"
+                  sx={{
+                    fontFamily: FONT_FAMILY,
+                    color: "#64748b",
+                    mt: 0.85,
+                    lineHeight: 1.55,
+                  }}
+                >
+                  Escribe el correo asociado a tu cuenta y te enviaremos un código de
+                  verificación para continuar.
+                </Typography>
+              </Box>
+
+              {/* Formulario */}
+              <Box component="form" onSubmit={handleSubmit} noValidate aria-busy={isLoading}>
+                <Stack spacing={2.5}>
+                  <Box>
+                    <Typography
+                      variant="caption"
+                      component="label"
+                      htmlFor="recovery-email"
+                      sx={{
+                        display: "block",
+                        fontFamily: FONT_FAMILY,
+                        fontWeight: 600,
+                        color: "#1e293b",
+                        mb: 0.85,
+                        fontSize: "0.8rem",
+                      }}
+                    >
+                      Correo electrónico <Box component="span">*</Box>
+                    </Typography>
+                    <TextField
+                      id="recovery-email"
+                      name="correo"
+                      type="email"
+                      required
+                      fullWidth
+                      size="small"
+                      placeholder="nombre@ejemplo.com"
+                      autoComplete="email"
+                      inputMode="email"
+                      inputProps={{ maxLength: 254 }}
+                      value={email}
+                      onChange={(event) => {
+                        setEmail(event.target.value);
+                        if (status === "error") {
+                          setStatus("idle");
+                          setError("");
+                        }
+                      }}
+                      disabled={isLoading || status === "success"}
+                      sx={{
+                        "& .MuiOutlinedInput-root": {
+                          fontFamily: FONT_FAMILY,
+                          borderRadius: 2,
+                          bgcolor: "#ffffff",
+                          "& fieldset": { borderColor: "#cbd5e1" },
+                          "&:hover fieldset": { borderColor: "#94a3b8" },
+                          "&.Mui-focused fieldset": { borderColor: "#245CD6" },
+                        },
+                        "& input": {
+                          fontFamily: FONT_FAMILY,
+                          py: 1.25,
+                          fontSize: "0.92rem",
+                        },
+                      }}
+                    />
+                  </Box>
+
+                  <Box>
+                    <Typography
+                      variant="caption"
+                      sx={{
+                        display: "block",
+                        fontFamily: FONT_FAMILY,
+                        fontWeight: 600,
+                        color: "#1e293b",
+                        mb: 0.85,
+                        fontSize: "0.8rem",
+                      }}
+                    >
+                      Verificación de seguridad
+                    </Typography>
+
+                    {SITE_KEY ? (
+                      <Box
+                        sx={{
+                          py: 1.25,
+                          px: 1.5,
+                          borderRadius: 2.5,
+                          bgcolor: "#f1f5fb",
+                          display: "flex",
+                          justifyContent: "center",
+                          alignItems: "center",
+                          overflow: "hidden",
+                        }}
+                      >
+                        <ReCAPTCHA
+                          ref={recaptchaRef}
+                          sitekey={SITE_KEY}
+                          onChange={(token) => {
+                            setCaptchaToken(token || "");
+                            if (status === "error") {
+                              setStatus("idle");
+                              setError("");
+                            }
+                          }}
+                          onExpired={() => setCaptchaToken("")}
+                        />
+                      </Box>
+                    ) : (
+                      <Alert severity="warning" sx={{ borderRadius: 2 }}>
+                        Falta configurar <code>VITE_RECAPTCHA_SITE_KEY</code> en el archivo{" "}
+                        <code>.env</code>.
+                      </Alert>
+                    )}
+                  </Box>
+
+                  <Button
+                    type="submit"
+                    variant="contained"
+                    size="large"
+                    disabled={isLoading || status === "success"}
+                    sx={{
+                      fontFamily: FONT_FAMILY,
+                      textTransform: "none",
+                      fontWeight: 600,
+                      fontSize: "0.95rem",
+                      letterSpacing: "-0.01em",
+                      borderRadius: 2,
+                      py: 1.35,
+                      bgcolor: "#245CD6",
+                      boxShadow: "none",
+                      "&:hover": {
+                        bgcolor: "#1d4ed8",
+                        boxShadow: "none",
+                      },
+                      "&.Mui-disabled": {
+                        bgcolor: "#e2e8f0",
+                        color: "#64748b",
+                      },
+                    }}
+                  >
+                    {isLoading
+                      ? "Enviando código…"
+                      : status === "success"
+                      ? "Continuando…"
+                      : "Enviar código"}
+                  </Button>
+                </Stack>
+              </Box>
+
+              {/* Pie dentro de la tarjeta */}
+              <Box sx={{ width: "100%", textAlign: "center", pt: 0.5 }}>
+                <Divider sx={{ width: "100%", borderColor: "#f1f5f9", mb: 2 }} />
+                <Button
+                  type="button"
+                  variant="text"
+                  onClick={() => navigate("/login")}
+                  sx={{
+                    fontFamily: FONT_FAMILY,
+                    textTransform: "none",
+                    color: "#245CD6",
+                    fontWeight: 600,
+                    fontSize: "0.875rem",
+                    letterSpacing: "-0.01em",
+                    p: 0,
+                    minWidth: "auto",
+                    "&:hover": {
+                      bgcolor: "transparent",
+                      textDecoration: "underline",
+                    },
+                  }}
+                >
+                  Volver al inicio de sesión
+                </Button>
+              </Box>
+            </Stack>
+          </CardContent>
+        </Card>
+      </Box>
+
+      {/* Pie de página inferior izquierdo */}
+      <Box
+        component="footer"
+        sx={{
+          width: "100%",
+          px: { xs: 2.5, md: 5 },
+          py: 1.75,
+        }}
+      >
+        <Typography
+          variant="caption"
+          sx={{ fontFamily: FONT_FAMILY, color: "#64748b" }}
+        >
+          © 2026 nexo · Gestión académica conectada
+        </Typography>
+      </Box>
+
+      {/* Notificaciones flotantes en la esquina inferior derecha */}
+      <Snackbar
+        open={status === "error"}
+        autoHideDuration={5000}
+        onClose={() => setStatus("idle")}
+        anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+      >
+        <Alert
+          onClose={() => setStatus("idle")}
+          severity="error"
+          variant="filled"
+          sx={{ fontFamily: FONT_FAMILY, borderRadius: 2 }}
+        >
+          {error}
+        </Alert>
+      </Snackbar>
+
+      <Snackbar
+        open={status === "success"}
+        anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+      >
+        <Alert
+          severity="success"
+          variant="filled"
+          sx={{ fontFamily: FONT_FAMILY, borderRadius: 2 }}
+        >
+          Solicitud recibida. Si existe una cuenta, enviaremos el código al correo
+          indicado.
+        </Alert>
+      </Snackbar>
+    </Box>
   );
 }
