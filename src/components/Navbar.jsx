@@ -188,21 +188,36 @@ export default function Navbar() {
 
           {/* Perfil, selector de rol y salir */}
           <Stack direction="row" spacing={2} alignItems="center" flexWrap="wrap">
-            <Box sx={{ textAlign: "right", display: { xs: "none", sm: "block" } }}>
+            <Box
+              sx={{
+                display: "flex",
+                flexDirection: "column",
+                justifyContent: "center",
+                alignItems: "flex-end",
+                lineHeight: 1.2,
+              }}
+            >
               <Typography
                 variant="body2"
-                sx={{ fontWeight: 700, color: "#0f172a", lineHeight: 1.2 }}
+                sx={{
+                  fontWeight: 700,
+                  color: "#0f172a",
+                  lineHeight: 1.2,
+                  m: 0,
+                }}
               >
                 {user.nombre}
               </Typography>
-              {user.email && (
-                <Typography
-                  variant="caption"
-                  sx={{ color: "#64748b", display: "block", lineHeight: 1.2 }}
-                >
-                  {user.email}
-                </Typography>
-              )}
+              <Typography
+                variant="caption"
+                sx={{
+                  color: "#64748b",
+                  lineHeight: 1.2,
+                  mt: 0.25,
+                }}
+              >
+                {user.email}
+              </Typography>
             </Box>
 
             <Button

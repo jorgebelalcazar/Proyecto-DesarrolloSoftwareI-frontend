@@ -280,12 +280,16 @@ export default function UsersDirectoryTable({
       >
         {/* Cabecera y filtros */}
         <Box sx={{ p: { xs: 2.5, md: 3 } }}>
-          <Stack spacing={2.5}>
-            <Stack
-              direction={{ xs: "column", sm: "row" }}
-              justifyContent="space-between"
-              alignItems={{ xs: "flex-start", sm: "center" }}
-              spacing={1.5}
+          <Stack spacing={2.5} sx={{ width: "100%" }}>
+            <Box
+              sx={{
+                width: "100%",
+                display: "flex",
+                flexDirection: { xs: "column", sm: "row" },
+                justifyContent: "space-between",
+                alignItems: { xs: "flex-start", sm: "center" },
+                gap: 1.5,
+              }}
             >
               <Box>
                 <Stack direction="row" spacing={1.25} alignItems="center">
@@ -315,7 +319,12 @@ export default function UsersDirectoryTable({
                 </Typography>
               </Box>
 
-              <Stack direction="row" spacing={1.25} alignItems="center">
+              <Stack
+                direction="row"
+                spacing={1.25}
+                alignItems="center"
+                sx={{ ml: { sm: "auto" } }}
+              >
                 {onRefresh && (
                   <Tooltip title="Recargar datos desde el servidor">
                     <span>
@@ -338,13 +347,14 @@ export default function UsersDirectoryTable({
                 )}
                 {headerActions}
               </Stack>
-            </Stack>
+            </Box>
 
             {/* Filtros con etiquetas superiores */}
             <Stack
               direction={{ xs: "column", md: "row" }}
               spacing={1.5}
               alignItems={{ xs: "stretch", md: "flex-end" }}
+              sx={{ width: "100%" }}
             >
               <Box sx={{ flexGrow: 1, minWidth: { xs: "100%", md: 280 } }}>
                 <Typography

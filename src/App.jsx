@@ -39,7 +39,6 @@ import { fetchArticles } from "./services/articlesService.js";
 import AutomaticAssignmentPanel from "./components/AutomaticAssignmentPanel.jsx";
 import ArbitrationConsolidation from "./components/ArbitrationConsolidation.jsx";
 import CorrectedVersionDeliveryPanel from "./components/CorrectedVersionDeliveryPanel.jsx";
-import "./recovery.css";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 
@@ -67,26 +66,28 @@ const SUBTITLE_BY_ROLE = {
 };
 
 function AuthScreen({ mostrarRegistro, setMostrarRegistro, startSession }) {
-  return (
-    <Box>
-      {mostrarRegistro ? (
+  if (mostrarRegistro) {
+    return (
+      <Box>
         <RegisterForm />
-      ) : (
-        <LoginPage onLoginSuccess={startSession} />
-      )}
-
-      <Box sx={{ textAlign: "center", py: 2, bgcolor: "#f8fafc" }}>
-        <Button
-          variant="text"
-          onClick={() => setMostrarRegistro((prev) => !prev)}
-          sx={{ textTransform: "none" }}
-        >
-          {mostrarRegistro
-            ? "¿Ya tienes cuenta? Inicia sesión aquí"
-            : "¿Eres autor nuevo? Regístrate aquí"}
-        </Button>
+        <Box sx={{ textAlign: "center", py: 2, bgcolor: "#f8fafc" }}>
+          <Button
+            variant="text"
+            onClick={() => setMostrarRegistro(false)}
+            sx={{ textTransform: "none", color: "#245CD6", fontWeight: 600 }}
+          >
+            ¿Ya tienes cuenta? Inicia sesión aquí
+          </Button>
+        </Box>
       </Box>
-    </Box>
+    );
+  }
+
+  return (
+    <LoginPage
+      onLoginSuccess={startSession}
+      onSwitchToRegister={() => setMostrarRegistro(true)}
+    />
   );
 }
 
@@ -272,22 +273,16 @@ export default function App() {
       />
       <Route
         path="/recuperacion"
-        element={
-          <div className="hu06-recovery">
-            <RequestPinPage navigate={navigate} />
-          </div>
-        }
+        element={<RequestPinPage navigate={navigate} />}
       />
       <Route
         path="/recuperacion/pin"
         element={
           window.sessionStorage.getItem("hu06-recovery-email") ? (
-            <div className="hu06-recovery">
-              <PinStepPage
-                email={window.sessionStorage.getItem("hu06-recovery-email")}
-                navigate={navigate}
-              />
-            </div>
+            <PinStepPage
+              email={window.sessionStorage.getItem("hu06-recovery-email")}
+              navigate={navigate}
+            />
           ) : (
             <Navigate to="/recuperacion" replace />
           )
