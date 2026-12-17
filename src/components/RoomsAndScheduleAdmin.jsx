@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import IntelligentAgendaPanel from "./IntelligentAgendaPanel";
 import dayjs from "dayjs";
 import "dayjs/locale/es";
 import {
@@ -623,6 +624,7 @@ export default function RoomsAndScheduleAdmin({ onBack }) {
               </Card>
             </Grid>
           </Grid>
+          <IntelligentAgendaPanel />
         </Stack>
 
         <Snackbar
