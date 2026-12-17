@@ -27,6 +27,7 @@ import {
   detectSessionConflicts,
   editSessionSchema,
 } from "../validations/editSessionSchema";
+import { getRooms } from "../services/scheduleConfigService";
 
 const FONT_FAMILY = "'Inter', system-ui, -apple-system, sans-serif";
 
@@ -70,6 +71,7 @@ export default function EditSessionModal({
   const [roomId, setRoomId] = useState("");
   const [timeSlot, setTimeSlot] = useState("");
   const [fieldErrors, setFieldErrors] = useState({});
+  const [availableRooms, setAvailableRooms] = useState(rooms || DEFAULT_ROOMS);
 
   useEffect(() => {
     if (open && presentation) {
@@ -79,6 +81,32 @@ export default function EditSessionModal({
       setFieldErrors({});
     }
   }, [open, presentation]);
+
+  // Carga salas reales desde /api/salas/ cuando no se pasan por prop
+  useEffect(() => {
+    if (!open) return;
+
+    if (rooms && rooms !== DEFAULT_ROOMS) {
+      setAvailableRooms(rooms);
+      return;
+    }
+
+    let isMounted = true;
+    getRooms()
+      .then((data) => {
+        if (isMounted && Array.isArray(data) && data.length > 0) {
+          setAvailableRooms(data);
+        }
+      })
+      .catch(() => {
+        // Mantiene DEFAULT_ROOMS si aún no hay conexión o permisos (403)
+        if (isMounted) setAvailableRooms(DEFAULT_ROOMS);
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [open, rooms]);
 
   // Detección inmediata de choques de sala o ponente en cliente
   const conflicts = useMemo(() => {
@@ -329,7 +357,7 @@ export default function EditSessionModal({
                 }
                 sx={{ fontFamily: FONT_FAMILY, borderRadius: 2 }}
               >
-                {rooms.map((room) => (
+                {availableRooms.map((room) => (
                   <MenuItem
                     key={room.id}
                     value={room.id}
