@@ -26,18 +26,21 @@ const NAV_ITEMS_BY_ROLE = {
     { label: "Panel de autor", path: "/" },
     { label: "Mis artículos", path: "/mis-articulos" },
     { label: "Enviar nueva ponencia", path: "/articulos/nuevo" },
+    { label: "Agenda general", path: "/agenda-general" },
   ],
   COMITE: [
     { label: "Artículos asignados", path: "/revisiones/asignadas" },
     { label: "Asignar revisores", path: "/revisiones/asignacion-sugerida" },
     { label: "Catálogo de artículos", path: "/ArticlesCatalog" },
     { label: "Salas y franjas", path: "/configuracion-salas"},
+    { label: "Agenda general", path: "/agenda-general" },
   ],
   ADMIN: [
     { label: "Gestión de usuarios", path: "/" },
     { label: "Configuración de eventos", path: "/configuracion-conferencia" },
     { label: "Catálogo de artículos", path: "/ArticlesCatalog" },
     { label: "Salas y franjas", path: "/configuracion-salas"},
+    { label: "Agenda general", path: "/agenda-general" },
   ],
 };
 
