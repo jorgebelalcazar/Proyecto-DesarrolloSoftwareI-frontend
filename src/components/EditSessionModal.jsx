@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
+  Alert,
   Box,
   Button,
   Chip,
@@ -8,6 +9,7 @@ import {
   DialogContent,
   DialogTitle,
   FormControl,
+  FormHelperText,
   IconButton,
   InputLabel,
   MenuItem,
@@ -20,6 +22,12 @@ import EditCalendarRoundedIcon from "@mui/icons-material/EditCalendarRounded";
 import AccessTimeRoundedIcon from "@mui/icons-material/AccessTimeRounded";
 import MeetingRoomOutlinedIcon from "@mui/icons-material/MeetingRoomOutlined";
 import CalendarTodayOutlinedIcon from "@mui/icons-material/CalendarTodayOutlined";
+import WarningAmberRoundedIcon from "@mui/icons-material/WarningAmberRounded";
+import {
+  detectSessionConflicts,
+  editSessionSchema,
+} from "../validations/editSessionSchema";
+import { getRooms } from "../services/scheduleConfigService";
 
 const FONT_FAMILY = "'Inter', system-ui, -apple-system, sans-serif";
 
@@ -31,7 +39,6 @@ const DAYS_OF_WEEK = [
   { value: "viernes", label: "Viernes" },
 ];
 
-// Bloques por defecto mientras se conecta con scheduleConfigService / backend
 const DEFAULT_TIME_SLOTS = [
   { value: "08:00-08:45", label: "08:00 – 08:45" },
   { value: "08:45-09:30", label: "08:45 – 09:30" },
@@ -44,7 +51,6 @@ const DEFAULT_TIME_SLOTS = [
   { value: "16:30-17:15", label: "16:30 – 17:15" },
 ];
 
-// Salas por defecto mientras se conecta con /api/salas/
 const DEFAULT_ROOMS = [
   { id: 1, nombre: "Sala 1 · Auditorio Principal" },
   { id: 2, nombre: "Sala 2 · Laboratorio A" },
@@ -57,30 +63,98 @@ export default function EditSessionModal({
   presentation,
   rooms = DEFAULT_ROOMS,
   timeSlots = DEFAULT_TIME_SLOTS,
+  existingSessions = [],
   onSave,
   saving = false,
 }) {
   const [day, setDay] = useState("lunes");
   const [roomId, setRoomId] = useState("");
   const [timeSlot, setTimeSlot] = useState("");
+  const [fieldErrors, setFieldErrors] = useState({});
+  const [availableRooms, setAvailableRooms] = useState(rooms || DEFAULT_ROOMS);
 
   useEffect(() => {
     if (open && presentation) {
       setDay(presentation.dia?.toLowerCase() || "lunes");
       setRoomId(presentation.sala_id ?? presentation.sala?.id ?? "");
       setTimeSlot(presentation.bloque_horario || "");
+      setFieldErrors({});
     }
   }, [open, presentation]);
 
+  // Carga salas reales desde /api/salas/ cuando no se pasan por prop
+  useEffect(() => {
+    if (!open) return;
+
+    if (rooms && rooms !== DEFAULT_ROOMS) {
+      setAvailableRooms(rooms);
+      return;
+    }
+
+    let isMounted = true;
+    getRooms()
+      .then((data) => {
+        if (isMounted && Array.isArray(data) && data.length > 0) {
+          setAvailableRooms(data);
+        }
+      })
+      .catch(() => {
+        // Mantiene DEFAULT_ROOMS si aún no hay conexión o permisos (403)
+        if (isMounted) setAvailableRooms(DEFAULT_ROOMS);
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [open, rooms]);
+
+  // Detección inmediata de choques de sala o ponente en cliente
+  const conflicts = useMemo(() => {
+    if (!day || !roomId || !timeSlot) return [];
+    return detectSessionConflicts({
+      candidate: {
+        dia: day,
+        sala_id: Number(roomId),
+        bloque_horario: timeSlot,
+      },
+      existingSessions,
+      currentPresentation: presentation,
+    });
+  }, [day, roomId, timeSlot, existingSessions, presentation]);
+
   const handleSubmit = (event) => {
     event.preventDefault();
-    if (!onSave) return;
 
-    onSave({
+    const payload = {
       presentationId: presentation?.id,
       dia: day,
-      sala_id: Number(roomId),
+      sala_id: roomId === "" ? NaN : Number(roomId),
       bloque_horario: timeSlot,
+      fecha: presentation?.fecha,
+    };
+
+    const validation = editSessionSchema.safeParse(payload);
+    if (!validation.success) {
+      const nextErrors = {};
+      for (const issue of validation.error.issues) {
+        const field = issue.path[0];
+        if (field && !nextErrors[field]) {
+          nextErrors[field] = issue.message;
+        }
+      }
+      setFieldErrors(nextErrors);
+      return;
+    }
+
+    setFieldErrors({});
+
+    if (conflicts.length > 0) return;
+
+    onSave?.({
+      presentationId: presentation?.id,
+      dia: validation.data.dia,
+      sala_id: validation.data.sala_id,
+      bloque_horario: validation.data.bloque_horario,
     });
   };
 
@@ -156,10 +230,10 @@ export default function EditSessionModal({
         </IconButton>
       </DialogTitle>
 
-      <Box component="form" onSubmit={handleSubmit}>
+      <Box component="form" onSubmit={handleSubmit} noValidate>
         <DialogContent sx={{ px: 3, py: 2.5 }}>
-          <Stack spacing={2.5}>
-            {/* Resumen de la ponencia seleccionada */}
+          <Stack spacing={2.25}>
+            {/* Resumen de la ponencia */}
             <Box
               sx={{
                 p: 2,
@@ -204,8 +278,28 @@ export default function EditSessionModal({
               )}
             </Box>
 
+            {/* Alertas inmediatas de conflicto */}
+            {conflicts.length > 0 && (
+              <Stack spacing={1}>
+                {conflicts.map((conflict, index) => (
+                  <Alert
+                    key={`${conflict.type}-${index}`}
+                    severity="error"
+                    icon={<WarningAmberRoundedIcon fontSize="small" />}
+                    sx={{
+                      fontFamily: FONT_FAMILY,
+                      borderRadius: 2,
+                      fontSize: "0.82rem",
+                    }}
+                  >
+                    {conflict.message}
+                  </Alert>
+                ))}
+              </Stack>
+            )}
+
             {/* Selector de Día */}
-            <FormControl fullWidth size="small">
+            <FormControl fullWidth size="small" error={Boolean(fieldErrors.dia)}>
               <InputLabel id="edit-session-day-label" sx={{ fontFamily: FONT_FAMILY }}>
                 Día de la conferencia
               </InputLabel>
@@ -214,16 +308,16 @@ export default function EditSessionModal({
                 id="edit-session-day"
                 value={day}
                 label="Día de la conferencia"
-                onChange={(e) => setDay(e.target.value)}
+                onChange={(e) => {
+                  setDay(e.target.value);
+                  setFieldErrors((prev) => ({ ...prev, dia: undefined }));
+                }}
                 startAdornment={
                   <CalendarTodayOutlinedIcon
                     sx={{ fontSize: 18, color: "#64748b", mr: 1, ml: 0.5 }}
                   />
                 }
-                sx={{
-                  fontFamily: FONT_FAMILY,
-                  borderRadius: 2,
-                }}
+                sx={{ fontFamily: FONT_FAMILY, borderRadius: 2 }}
               >
                 {DAYS_OF_WEEK.map((item) => (
                   <MenuItem
@@ -235,10 +329,15 @@ export default function EditSessionModal({
                   </MenuItem>
                 ))}
               </Select>
+              {fieldErrors.dia && (
+                <FormHelperText sx={{ fontFamily: FONT_FAMILY }}>
+                  {fieldErrors.dia}
+                </FormHelperText>
+              )}
             </FormControl>
 
             {/* Selector de Sala */}
-            <FormControl fullWidth size="small">
+            <FormControl fullWidth size="small" error={Boolean(fieldErrors.sala_id)}>
               <InputLabel id="edit-session-room-label" sx={{ fontFamily: FONT_FAMILY }}>
                 Sala
               </InputLabel>
@@ -247,18 +346,18 @@ export default function EditSessionModal({
                 id="edit-session-room"
                 value={roomId}
                 label="Sala"
-                onChange={(e) => setRoomId(e.target.value)}
+                onChange={(e) => {
+                  setRoomId(e.target.value);
+                  setFieldErrors((prev) => ({ ...prev, sala_id: undefined }));
+                }}
                 startAdornment={
                   <MeetingRoomOutlinedIcon
                     sx={{ fontSize: 18, color: "#64748b", mr: 1, ml: 0.5 }}
                   />
                 }
-                sx={{
-                  fontFamily: FONT_FAMILY,
-                  borderRadius: 2,
-                }}
+                sx={{ fontFamily: FONT_FAMILY, borderRadius: 2 }}
               >
-                {rooms.map((room) => (
+                {availableRooms.map((room) => (
                   <MenuItem
                     key={room.id}
                     value={room.id}
@@ -268,10 +367,19 @@ export default function EditSessionModal({
                   </MenuItem>
                 ))}
               </Select>
+              {fieldErrors.sala_id && (
+                <FormHelperText sx={{ fontFamily: FONT_FAMILY }}>
+                  {fieldErrors.sala_id}
+                </FormHelperText>
+              )}
             </FormControl>
 
             {/* Selector de Bloque horario */}
-            <FormControl fullWidth size="small">
+            <FormControl
+              fullWidth
+              size="small"
+              error={Boolean(fieldErrors.bloque_horario)}
+            >
               <InputLabel id="edit-session-slot-label" sx={{ fontFamily: FONT_FAMILY }}>
                 Bloque horario
               </InputLabel>
@@ -280,16 +388,19 @@ export default function EditSessionModal({
                 id="edit-session-slot"
                 value={timeSlot}
                 label="Bloque horario"
-                onChange={(e) => setTimeSlot(e.target.value)}
+                onChange={(e) => {
+                  setTimeSlot(e.target.value);
+                  setFieldErrors((prev) => ({
+                    ...prev,
+                    bloque_horario: undefined,
+                  }));
+                }}
                 startAdornment={
                   <AccessTimeRoundedIcon
                     sx={{ fontSize: 18, color: "#64748b", mr: 1, ml: 0.5 }}
                   />
                 }
-                sx={{
-                  fontFamily: FONT_FAMILY,
-                  borderRadius: 2,
-                }}
+                sx={{ fontFamily: FONT_FAMILY, borderRadius: 2 }}
               >
                 {timeSlots.map((slot) => (
                   <MenuItem
@@ -301,6 +412,11 @@ export default function EditSessionModal({
                   </MenuItem>
                 ))}
               </Select>
+              {fieldErrors.bloque_horario && (
+                <FormHelperText sx={{ fontFamily: FONT_FAMILY }}>
+                  {fieldErrors.bloque_horario}
+                </FormHelperText>
+              )}
             </FormControl>
           </Stack>
         </DialogContent>
@@ -329,7 +445,7 @@ export default function EditSessionModal({
           <Button
             type="submit"
             variant="contained"
-            disabled={saving || !day || !roomId || !timeSlot}
+            disabled={saving || conflicts.length > 0}
             sx={{
               fontFamily: FONT_FAMILY,
               textTransform: "none",
@@ -341,6 +457,10 @@ export default function EditSessionModal({
               "&:hover": {
                 bgcolor: "#1d4ed8",
                 boxShadow: "none",
+              },
+              "&.Mui-disabled": {
+                bgcolor: "#e2e8f0",
+                color: "#64748b",
               },
             }}
           >
