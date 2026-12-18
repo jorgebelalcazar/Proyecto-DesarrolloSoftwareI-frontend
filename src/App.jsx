@@ -17,6 +17,7 @@ import VerifiedUserOutlinedIcon from "@mui/icons-material/VerifiedUserOutlined";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import CreateUserDialogPreview from "./components/CreateUserDialogPreview.jsx";
 import RoomsAndScheduleAdmin from "./components/RoomsAndScheduleAdmin.jsx";
+import GeneralAgendaPage from "./components/GeneralAgendaPage.jsx";
 import PresentationApprovalPage from "./components/PresentationApprovalPage";
 import RegisterForm from "./components/RegisterForm";
 import LoginPage from "./components/LoginPage.jsx";
@@ -43,13 +44,14 @@ import CorrectedVersionDeliveryPanel from "./components/CorrectedVersionDelivery
 const API_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 
 const MENUS_POR_ROL = {
-  AUTOR: ["Panel de autor", "Mis artículos", "Enviar nueva ponencia"],
-  COMITE: ["Artículos asignados", "Asignar revisores", "Catálogo de artículos", "Salas y franjas"],
+  AUTOR: ["Panel de autor", "Mis artículos", "Enviar nueva ponencia", "Agenda general"],
+  COMITE: ["Artículos asignados", "Asignar revisores", "Catálogo de artículos", "Salas y franjas", "Agenda general"],
   ADMIN: [
     "Gestión de usuarios",
     "Configuración de eventos",
     "Catálogo de artículos",
     "Salas y franjas",
+    "Agenda general",
   ],
 };
 
@@ -272,6 +274,19 @@ export default function App() {
         }
       />
       <Route
+        path="/agenda-general"
+        element={
+          !isAuthenticated || !user ? (
+            <Navigate to="/login" replace />
+          ) : (
+            <>
+              <Navbar />
+              <GeneralAgendaPage />
+            </>
+          )
+        }
+      />
+      <Route
         path="/recuperacion"
         element={<RequestPinPage navigate={navigate} />}
       />
@@ -391,6 +406,8 @@ export default function App() {
                                 navigate("/configuracion-conferencia");
                               } else if (opcion === "Salas y franjas") {
                                 navigate("/configuracion-salas");
+                              } else if (opcion === "Agenda general") {
+                                navigate("/agenda-general");
                               }
                             }}
                             sx={{ textTransform: "none", borderRadius: 2 }}

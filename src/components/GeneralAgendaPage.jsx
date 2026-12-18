@@ -1,0 +1,279 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  Alert,
+  Box,
+  Card,
+  CardContent,
+  Chip,
+  CircularProgress,
+  Container,
+  FormControl,
+  InputLabel,
+  MenuItem,
+  Select,
+  Skeleton,
+  Stack,
+  Tabs,
+  Tab,
+  Typography,
+} from "@mui/material";
+import EventAvailableOutlinedIcon from "@mui/icons-material/EventAvailableOutlined";
+import FilterAltOutlinedIcon from "@mui/icons-material/FilterAltOutlined";
+import MeetingRoomOutlinedIcon from "@mui/icons-material/MeetingRoomOutlined";
+import ScheduleOutlinedIcon from "@mui/icons-material/ScheduleOutlined";
+import { getRooms } from "../services/scheduleConfigService";
+import { getThematicLines } from "../services/articleService";
+import { getGeneralAgenda } from "../services/generalAgendaService";
+
+const DAYS = [
+  { label: "Lunes", value: "LUNES" },
+  { label: "Martes", value: "MARTES" },
+  { label: "Miércoles", value: "MIERCOLES" },
+  { label: "Jueves", value: "JUEVES" },
+  { label: "Viernes", value: "VIERNES" },
+];
+
+function asArray(value) {
+  return Array.isArray(value) ? value : [];
+}
+
+function sessionRoom(session) {
+  const room = session.sala;
+  return typeof room === "object" && room !== null
+    ? { id: room.id ?? session.sala_id, nombre: room.nombre || session.sala_nombre || "Sala" }
+    : { id: session.sala_id ?? room, nombre: session.sala_nombre || (room ? "Sala " + room : "Sala por confirmar") };
+}
+
+function sessionLine(session) {
+  const line = session.linea_tematica;
+  return typeof line === "object" && line !== null
+    ? { id: line.id ?? session.linea_tematica_id, nombre: line.nombre || "Línea temática" }
+    : { id: session.linea_tematica_id ?? line, nombre: session.linea_tematica_nombre || line || "Línea temática" };
+}
+
+function getDayCode(session) {
+  if (session.dia_semana) {
+    const code = String(session.dia_semana).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
+    const englishDays = { MONDAY: "LUNES", TUESDAY: "MARTES", WEDNESDAY: "MIERCOLES", THURSDAY: "JUEVES", FRIDAY: "VIERNES" };
+    return englishDays[code] || code;
+  }
+  if (!session.fecha && !session.fecha_sesion) return "";
+  const date = (session.fecha || session.fecha_sesion).split("-").map(Number);
+  return ["DOMINGO", "LUNES", "MARTES", "MIERCOLES", "JUEVES", "VIERNES", "SABADO"][new Date(Date.UTC(date[0], date[1] - 1, date[2])).getUTCDay()];
+}
+
+function normalizeSession(session, index) {
+  const room = sessionRoom(session);
+  const line = sessionLine(session);
+  const presentations = asArray(session.presentaciones || session.ponencias).map((item) => ({
+    id: item.id ?? item.articulo_id ?? item.articulo?.id ?? index,
+    title: item.titulo || item.articulo_titulo || item.articulo?.titulo || "Ponencia",
+    author: item.autor_nombre || item.autor?.nombre || item.articulo?.autor_nombre || "Autor por confirmar",
+    start: item.hora_inicio || session.hora_inicio || "",
+    end: item.hora_fin || session.hora_fin || "",
+  }));
+
+  return {
+    id: session.sesion_id ?? session.id ?? (String(session.fecha) + "-" + String(room.id) + "-" + String(line.id) + "-" + index),
+    date: session.fecha || session.fecha_sesion || "",
+    dayCode: getDayCode(session),
+    start: session.hora_inicio || "",
+    end: session.hora_fin || "",
+    room,
+    line,
+    presentations,
+  };
+}
+
+function mergeOptions(previous, additions) {
+  const options = new Map(previous.map((item) => [String(item.id), item]));
+  additions.filter((item) => item.id !== undefined && item.id !== null).forEach((item) => options.set(String(item.id), item));
+  return Array.from(options.values());
+}
+
+function errorText(error) {
+  if (!error?.response) return "No se pudo conectar con el servidor. Comprueba tu conexión e inténtalo de nuevo.";
+  if (error.response.status === 401) return "Tu sesión venció. Inicia sesión nuevamente para consultar la agenda.";
+  const detail = error.response.data?.detail;
+  return typeof detail === "string" ? detail : "No se pudo cargar la agenda. Inténtalo de nuevo más tarde.";
+}
+
+function formatDate(value) {
+  if (!value) return "";
+  const parts = value.split("-");
+  return parts.length === 3 ? parts[2] + "/" + parts[1] + "/" + parts[0] : value;
+}
+
+export default function GeneralAgendaPage() {
+  const [dayIndex, setDayIndex] = useState(0);
+  const [roomId, setRoomId] = useState("");
+  const [lineId, setLineId] = useState("");
+  const [sessions, setSessions] = useState([]);
+  const [rooms, setRooms] = useState([]);
+  const [lines, setLines] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const firstRequest = useRef(true);
+
+  useEffect(() => {
+    let active = true;
+    Promise.allSettled([getRooms(), getThematicLines()]).then((results) => {
+      if (!active) return;
+      if (results[0].status === "fulfilled") setRooms(asArray(results[0].value));
+      if (results[1].status === "fulfilled") setLines(asArray(results[1].value));
+    });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setLoading(true);
+    setError("");
+    getGeneralAgenda({
+      dia: DAYS[dayIndex].value,
+      sala: roomId,
+      linea_tematica: lineId,
+      signal: controller.signal,
+    })
+      .then((data) => {
+        const normalized = asArray(data).map(normalizeSession);
+        setSessions(normalized);
+        setRooms((previous) => mergeOptions(previous, normalized.map((item) => item.room)));
+        setLines((previous) => mergeOptions(previous, normalized.map((item) => item.line)));
+      })
+      .catch((requestError) => {
+        if (requestError.code !== "ERR_CANCELED") setError(errorText(requestError));
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
+  }, [dayIndex, roomId, lineId]);
+
+  const visibleSessions = useMemo(() => {
+    return sessions.filter((session) => {
+      const dayMatches = session.dayCode === DAYS[dayIndex].value;
+      const roomMatches = !roomId || String(session.room.id) === String(roomId);
+      const lineMatches = !lineId || String(session.line.id) === String(lineId);
+      return dayMatches && roomMatches && lineMatches;
+    });
+  }, [sessions, dayIndex, roomId, lineId]);
+
+  return (
+    <Box sx={{ minHeight: "100vh", bgcolor: "#f8fafc", pb: 6 }}>
+      <Container maxWidth="xl" sx={{ pt: { xs: 3, md: 5 } }}>
+        <Stack spacing={3}>
+          <Box>
+            <Typography variant="overline" sx={{ color: "#2859d8", fontWeight: 700, letterSpacing: 1 }}>
+              PROGRAMA DEL EVENTO
+            </Typography>
+            <Typography variant="h4" component="h1" fontWeight={800} color="#1d3150" sx={{ fontSize: { xs: "1.75rem", sm: "2.25rem" } }}>
+              Agenda general
+            </Typography>
+            <Typography variant="body1" color="text.secondary" sx={{ mt: 0.75, maxWidth: 760 }}>
+              Explora las presentaciones de cada día y filtra por sala o línea temática para organizar tu asistencia.
+            </Typography>
+          </Box>
+
+          <Card variant="outlined" sx={{ borderRadius: 3, borderColor: "#e2e8f0" }}>
+            <CardContent sx={{ p: { xs: 2, sm: 2.5 } }}>
+              <Stack spacing={2}>
+                <Stack direction="row" spacing={1} alignItems="center">
+                  <FilterAltOutlinedIcon color="primary" />
+                  <Typography variant="subtitle1" fontWeight={700}>Filtrar agenda</Typography>
+                </Stack>
+                <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
+                  <FormControl fullWidth size="small">
+                    <InputLabel id="agenda-room-label">Sala</InputLabel>
+                    <Select labelId="agenda-room-label" label="Sala" value={roomId} onChange={(event) => setRoomId(event.target.value)}>
+                      <MenuItem value="">Todas las salas</MenuItem>
+                      {rooms.map((room) => <MenuItem key={room.id} value={room.id}>{room.nombre}</MenuItem>)}
+                    </Select>
+                  </FormControl>
+                  <FormControl fullWidth size="small">
+                    <InputLabel id="agenda-line-label">Línea temática</InputLabel>
+                    <Select labelId="agenda-line-label" label="Línea temática" value={lineId} onChange={(event) => setLineId(event.target.value)}>
+                      <MenuItem value="">Todas las líneas temáticas</MenuItem>
+                      {lines.map((line) => <MenuItem key={line.id} value={line.id}>{line.nombre}</MenuItem>)}
+                    </Select>
+                  </FormControl>
+                </Stack>
+              </Stack>
+            </CardContent>
+          </Card>
+
+          <Box>
+            <Tabs
+              value={dayIndex}
+              onChange={(_, value) => setDayIndex(value)}
+              variant="scrollable"
+              scrollButtons="auto"
+              allowScrollButtonsMobile
+              aria-label="Días de la agenda"
+              sx={{ borderBottom: 1, borderColor: "divider", bgcolor: "#fff", borderRadius: "12px 12px 0 0", minHeight: 52, "& .MuiTab-root": { minWidth: { xs: 86, sm: 120 }, textTransform: "none", fontWeight: 700 } }}
+            >
+              {DAYS.map((day) => <Tab key={day.value} label={day.label} />)}
+            </Tabs>
+          </Box>
+
+          {error && <Alert severity="error">{error}</Alert>}
+          {loading ? (
+            <Stack spacing={2} aria-label="Cargando agenda">
+              <CircularProgress size={26} sx={{ alignSelf: "center" }} />
+              <Skeleton variant="rounded" height={150} />
+              <Skeleton variant="rounded" height={150} />
+            </Stack>
+          ) : !error && visibleSessions.length === 0 ? (
+            <Alert severity="info">No hay presentaciones para este día y los filtros seleccionados.</Alert>
+          ) : (
+            <Stack spacing={2}>
+              {visibleSessions.map((session) => (
+                <Card key={session.id} variant="outlined" sx={{ borderRadius: 3, borderColor: "#e2e8f0", overflow: "visible" }}>
+                  <CardContent sx={{ p: { xs: 2, sm: 2.5 } }}>
+                    <Stack spacing={2}>
+                      <Stack direction={{ xs: "column", sm: "row" }} justifyContent="space-between" alignItems={{ xs: "flex-start", sm: "center" }} spacing={1.25}>
+                        <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
+                          <Chip label={session.line.nombre} color="primary" size="small" />
+                          <Chip icon={<MeetingRoomOutlinedIcon />} label={session.room.nombre} variant="outlined" size="small" />
+                        </Stack>
+                        <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
+                          <Typography variant="caption" color="text.secondary">{formatDate(session.date)}</Typography>
+                          <Chip icon={<ScheduleOutlinedIcon />} label={(session.start || "--:--").slice(0, 5) + "–" + (session.end || "--:--").slice(0, 5)} size="small" variant="outlined" />
+                        </Stack>
+                      </Stack>
+                      <Stack spacing={1.25}>
+                        {session.presentations.length === 0 ? (
+                          <Typography variant="body2" color="text.secondary">Los detalles de las ponencias no están disponibles.</Typography>
+                        ) : session.presentations.map((presentation) => (
+                          <Box key={presentation.id} sx={{ p: 1.5, borderRadius: 2, bgcolor: "#f8fafc", border: "1px solid #eef2f7", minWidth: 0 }}>
+                            <Stack direction={{ xs: "column", sm: "row" }} justifyContent="space-between" spacing={0.5}>
+                              <Typography variant="body2" fontWeight={700} sx={{ overflowWrap: "anywhere" }}>{presentation.title}</Typography>
+                              <Typography variant="caption" color="text.secondary" sx={{ flexShrink: 0 }}>
+                                {(presentation.start || session.start || "--:--").slice(0, 5)}–{(presentation.end || session.end || "--:--").slice(0, 5)}
+                              </Typography>
+                            </Stack>
+                            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>{presentation.author}</Typography>
+                          </Box>
+                        ))}
+                      </Stack>
+                    </Stack>
+                  </CardContent>
+                </Card>
+              ))}
+            </Stack>
+          )}
+          {!loading && !error && visibleSessions.length > 0 && (
+            <Stack direction="row" spacing={1} alignItems="center" justifyContent="center" sx={{ py: 1 }}>
+              <EventAvailableOutlinedIcon fontSize="small" color="action" />
+              <Typography variant="caption" color="text.secondary">
+                {visibleSessions.length} {visibleSessions.length === 1 ? "sesión" : "sesiones"} en {DAYS[dayIndex].label.toLowerCase()}
+              </Typography>
+            </Stack>
+          )}
+        </Stack>
+      </Container>
+    </Box>
+  );
+}
+
+
