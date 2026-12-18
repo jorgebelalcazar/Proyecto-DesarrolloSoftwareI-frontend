@@ -14,6 +14,7 @@ import {
 import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
 import EventNoteIcon from "@mui/icons-material/EventNote";
 import { generateIntelligentAgenda } from "../services/intelligentAgendaService";
+import AgendaPublicationActions from "./AgendaPublicationActions";
 
 const DAYS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes"];
 const DAY_NAMES = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
@@ -38,6 +39,8 @@ function errorMessage(error) {
 export default function IntelligentAgendaPanel() {
   const [loading, setLoading] = useState(false);
   const [agenda, setAgenda] = useState(null);
+  const [published, setPublished] = useState(null);
+  const [publicationBusy, setPublicationBusy] = useState(false);
   const [error, setError] = useState("");
 
   const generate = async () => {
@@ -77,13 +80,16 @@ export default function IntelligentAgendaPanel() {
             <Button
               variant="contained"
               startIcon={loading ? <CircularProgress size={18} color="inherit" /> : <AutoAwesomeIcon />}
-              disabled={loading}
+              disabled={loading || publicationBusy || published === true}
               onClick={generate}
               sx={{ textTransform: "none", borderRadius: 2, bgcolor: "#2859d8", px: 2.5, flexShrink: 0 }}
             >
               {loading ? "Generando propuesta..." : agenda ? "Generar nueva propuesta" : "Generar agenda con IA"}
             </Button>
           </Stack>
+
+          <AgendaPublicationActions sessions={agenda ? sessions : null} published={published} setPublished={setPublished}
+            busy={loading} setPublicationBusy={setPublicationBusy} />
 
           {loading && (
             <Alert severity="info" icon={<CircularProgress size={18} />}>
@@ -95,7 +101,7 @@ export default function IntelligentAgendaPanel() {
           {agenda && (
             <>
               <Alert severity="success" icon={<EventNoteIcon />}>
-                Borrador guardado. {agenda.total_programados ?? agenda.presentaciones_creadas ?? 0} de {agenda.total_articulos_avalados ?? 0} artículos programados en {agenda.sesiones_creadas ?? sessions.length} sesiones.
+                {published ? "Agenda publicada." : "Borrador guardado."} {agenda.total_programados ?? agenda.presentaciones_creadas ?? 0} de {agenda.total_articulos_avalados ?? 0} artículos programados en {agenda.sesiones_creadas ?? sessions.length} sesiones.
                 {agenda.motor_utilizado && ` Método: ${agenda.motor_utilizado === "IA_GEMINI" ? "IA" : agenda.motor_utilizado === "FALLBACK_DETERMINISTICO" ? "respaldo automático" : agenda.motor_utilizado}.`}
               </Alert>
               {sessions.length === 0 ? (
