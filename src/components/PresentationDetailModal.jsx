@@ -1,8 +1,10 @@
 import {
+  Alert,
   Avatar,
   Box,
   Button,
   Chip,
+  CircularProgress,
   Dialog,
   DialogActions,
   DialogContent,
@@ -20,6 +22,7 @@ import AccessTimeRoundedIcon from "@mui/icons-material/AccessTimeRounded";
 import MeetingRoomOutlinedIcon from "@mui/icons-material/MeetingRoomOutlined";
 import DescriptionOutlinedIcon from "@mui/icons-material/DescriptionOutlined";
 import GroupOutlinedIcon from "@mui/icons-material/GroupOutlined";
+import LocalOfferOutlinedIcon from "@mui/icons-material/LocalOfferOutlined";
 import VideocamOutlinedIcon from "@mui/icons-material/VideocamOutlined";
 import OpenInNewRoundedIcon from "@mui/icons-material/OpenInNewRounded";
 
@@ -64,26 +67,57 @@ function normalizeAuthors(presentation) {
     .sort((a, b) => a.orden - b.orden);
 }
 
+function formatDate(value) {
+  if (!value) return "";
+  const parts = String(value).split("-");
+  return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : value;
+}
+
 export default function PresentationDetailModal({
   open,
   onClose,
   presentation,
+  loading = false,
+  error = "",
 }) {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
 
-  if (!presentation) return null;
+  const lineaNombre =
+    typeof presentation?.linea_tematica === "string"
+      ? presentation.linea_tematica
+      : presentation?.linea_tematica?.nombre || "";
 
   const salaNombre =
-    typeof presentation.sala === "string"
+    typeof presentation?.sala === "string"
       ? presentation.sala
-      : presentation.sala?.nombre || presentation.sala_nombre || "Por asignar";
+      : presentation?.sala?.nombre || presentation?.sala_nombre || "Por asignar";
 
   const virtualLink =
-    presentation.enlace_virtual ||
-    presentation.sala?.enlace_virtual ||
-    presentation.url_sala_virtual ||
+    presentation?.enlace_virtual ||
+    presentation?.sala?.enlace_virtual ||
+    presentation?.url_sala_virtual ||
     "";
+
+  const fechaTexto = presentation?.dia_semana
+    ? `${presentation.dia_semana}${presentation.fecha ? ` · ${formatDate(presentation.fecha)}` : ""}`
+    : presentation?.dia || formatDate(presentation?.fecha) || "Por definir";
+
+  const horarioTexto =
+    presentation?.bloque_horario ||
+    presentation?.horario ||
+    (presentation?.hora_inicio && presentation?.hora_fin
+      ? `${presentation.hora_inicio.slice(0, 5)} – ${presentation.hora_fin.slice(0, 5)}`
+      : "Por definir");
+
+  const palabrasClave = Array.isArray(presentation?.palabras_clave)
+    ? presentation.palabras_clave
+    : typeof presentation?.palabras_clave === "string"
+    ? presentation.palabras_clave
+        .split(",")
+        .map((p) => p.trim())
+        .filter(Boolean)
+    : [];
 
   const authors = normalizeAuthors(presentation);
 
@@ -115,9 +149,9 @@ export default function PresentationDetailModal({
         }}
       >
         <Box>
-          {presentation.linea_tematica && (
+          {lineaNombre && (
             <Chip
-              label={presentation.linea_tematica}
+              label={lineaNombre}
               size="small"
               sx={{
                 mb: 1,
@@ -141,7 +175,9 @@ export default function PresentationDetailModal({
               letterSpacing: "-0.01em",
             }}
           >
-            {presentation.titulo || "Ponencia sin título"}
+            {loading
+              ? "Cargando ponencia..."
+              : presentation?.titulo || "Detalle de ponencia"}
           </Typography>
         </Box>
 
@@ -156,231 +192,277 @@ export default function PresentationDetailModal({
       </DialogTitle>
 
       <DialogContent sx={{ px: { xs: 2.5, sm: 3 }, py: 2.5 }}>
-        <Stack spacing={2.5}>
-          {/* Metadatos de fecha, horario y sala */}
-          <Box
-            sx={{
-              display: "grid",
-              gridTemplateColumns: { xs: "1fr", sm: "repeat(3, 1fr)" },
-              gap: 1.5,
-            }}
-          >
-            <Box
-              sx={{
-                p: 1.5,
-                borderRadius: 2,
-                bgcolor: "#f8fafc",
-                border: "1px solid #e2e8f0",
-              }}
-            >
-              <Stack direction="row" spacing={0.75} alignItems="center" mb={0.4}>
-                <CalendarTodayOutlinedIcon sx={{ fontSize: 15, color: "#245CD6" }} />
-                <Typography
-                  variant="caption"
-                  sx={{ fontFamily: FONT_FAMILY, fontWeight: 600, color: "#64748b" }}
-                >
-                  Día / Fecha
-                </Typography>
-              </Stack>
-              <Typography
-                variant="body2"
-                sx={{
-                  fontFamily: FONT_FAMILY,
-                  fontWeight: 600,
-                  color: "#0f172a",
-                  textTransform: "capitalize",
-                }}
-              >
-                {presentation.dia || presentation.fecha || "Por definir"}
-              </Typography>
-            </Box>
-
-            <Box
-              sx={{
-                p: 1.5,
-                borderRadius: 2,
-                bgcolor: "#f8fafc",
-                border: "1px solid #e2e8f0",
-              }}
-            >
-              <Stack direction="row" spacing={0.75} alignItems="center" mb={0.4}>
-                <AccessTimeRoundedIcon sx={{ fontSize: 15, color: "#245CD6" }} />
-                <Typography
-                  variant="caption"
-                  sx={{ fontFamily: FONT_FAMILY, fontWeight: 600, color: "#64748b" }}
-                >
-                  Horario
-                </Typography>
-              </Stack>
-              <Typography
-                variant="body2"
-                sx={{ fontFamily: FONT_FAMILY, fontWeight: 600, color: "#0f172a" }}
-              >
-                {presentation.bloque_horario || presentation.horario || "Por definir"}
-              </Typography>
-            </Box>
-
-            <Box
-              sx={{
-                p: 1.5,
-                borderRadius: 2,
-                bgcolor: "#f8fafc",
-                border: "1px solid #e2e8f0",
-              }}
-            >
-              <Stack direction="row" spacing={0.75} alignItems="center" mb={0.4}>
-                <MeetingRoomOutlinedIcon sx={{ fontSize: 15, color: "#245CD6" }} />
-                <Typography
-                  variant="caption"
-                  sx={{ fontFamily: FONT_FAMILY, fontWeight: 600, color: "#64748b" }}
-                >
-                  Sala
-                </Typography>
-              </Stack>
-              <Typography
-                variant="body2"
-                sx={{ fontFamily: FONT_FAMILY, fontWeight: 600, color: "#0f172a" }}
-              >
-                {salaNombre}
-              </Typography>
-            </Box>
-          </Box>
-
-          <Divider sx={{ borderColor: "#f1f5f9" }} />
-
-          {/* Resumen de la ponencia */}
-          <Box>
-            <Stack direction="row" spacing={0.75} alignItems="center" mb={1}>
-              <DescriptionOutlinedIcon sx={{ fontSize: 17, color: "#475569" }} />
-              <Typography
-                variant="subtitle2"
-                sx={{
-                  fontFamily: FONT_FAMILY,
-                  fontWeight: 700,
-                  color: "#0f172a",
-                  fontSize: "0.88rem",
-                }}
-              >
-                Resumen
-              </Typography>
-            </Stack>
-            <Typography
-              variant="body2"
-              sx={{
-                fontFamily: FONT_FAMILY,
-                color: "#334155",
-                lineHeight: 1.65,
-                whiteSpace: "pre-line",
-              }}
-            >
-              {presentation.resumen || "No hay resumen disponible para esta ponencia."}
+        {loading ? (
+          <Stack alignItems="center" justifyContent="center" spacing={1.5} sx={{ py: 6 }}>
+            <CircularProgress size={32} sx={{ color: "#245CD6" }} />
+            <Typography variant="body2" sx={{ fontFamily: FONT_FAMILY, color: "#64748b" }}>
+              Consultando la ficha de la ponencia...
             </Typography>
-          </Box>
-
-          <Divider sx={{ borderColor: "#f1f5f9" }} />
-
-          {/* Lista ordenada de autores y afiliaciones (HU-40.2b) */}
-          <Box>
-            <Stack direction="row" spacing={0.75} alignItems="center" mb={1.25}>
-              <GroupOutlinedIcon sx={{ fontSize: 17, color: "#475569" }} />
-              <Typography
-                variant="subtitle2"
+          </Stack>
+        ) : error ? (
+          <Alert severity="error">{error}</Alert>
+        ) : !presentation ? null : (
+          <Stack spacing={2.5}>
+            {/* Metadatos de fecha, horario y sala */}
+            <Box
+              sx={{
+                display: "grid",
+                gridTemplateColumns: { xs: "1fr", sm: "repeat(3, 1fr)" },
+                gap: 1.5,
+              }}
+            >
+              <Box
                 sx={{
-                  fontFamily: FONT_FAMILY,
-                  fontWeight: 700,
-                  color: "#0f172a",
-                  fontSize: "0.88rem",
+                  p: 1.5,
+                  borderRadius: 2,
+                  bgcolor: "#f8fafc",
+                  border: "1px solid #e2e8f0",
                 }}
               >
-                Autores y afiliaciones
-              </Typography>
-            </Stack>
+                <Stack direction="row" spacing={0.75} alignItems="center" mb={0.4}>
+                  <CalendarTodayOutlinedIcon sx={{ fontSize: 15, color: "#245CD6" }} />
+                  <Typography
+                    variant="caption"
+                    sx={{ fontFamily: FONT_FAMILY, fontWeight: 600, color: "#64748b" }}
+                  >
+                    Día / Fecha
+                  </Typography>
+                </Stack>
+                <Typography
+                  variant="body2"
+                  sx={{
+                    fontFamily: FONT_FAMILY,
+                    fontWeight: 600,
+                    color: "#0f172a",
+                  }}
+                >
+                  {fechaTexto}
+                </Typography>
+              </Box>
 
-            {authors.length > 0 ? (
-              <Stack spacing={1.25}>
-                {authors.map((author) => (
-                  <Stack
-                    key={author.id}
-                    direction="row"
-                    spacing={1.5}
-                    alignItems="center"
+              <Box
+                sx={{
+                  p: 1.5,
+                  borderRadius: 2,
+                  bgcolor: "#f8fafc",
+                  border: "1px solid #e2e8f0",
+                }}
+              >
+                <Stack direction="row" spacing={0.75} alignItems="center" mb={0.4}>
+                  <AccessTimeRoundedIcon sx={{ fontSize: 15, color: "#245CD6" }} />
+                  <Typography
+                    variant="caption"
+                    sx={{ fontFamily: FONT_FAMILY, fontWeight: 600, color: "#64748b" }}
+                  >
+                    Horario
+                  </Typography>
+                </Stack>
+                <Typography
+                  variant="body2"
+                  sx={{ fontFamily: FONT_FAMILY, fontWeight: 600, color: "#0f172a" }}
+                >
+                  {horarioTexto}
+                </Typography>
+              </Box>
+
+              <Box
+                sx={{
+                  p: 1.5,
+                  borderRadius: 2,
+                  bgcolor: "#f8fafc",
+                  border: "1px solid #e2e8f0",
+                }}
+              >
+                <Stack direction="row" spacing={0.75} alignItems="center" mb={0.4}>
+                  <MeetingRoomOutlinedIcon sx={{ fontSize: 15, color: "#245CD6" }} />
+                  <Typography
+                    variant="caption"
+                    sx={{ fontFamily: FONT_FAMILY, fontWeight: 600, color: "#64748b" }}
+                  >
+                    Sala
+                  </Typography>
+                </Stack>
+                <Typography
+                  variant="body2"
+                  sx={{ fontFamily: FONT_FAMILY, fontWeight: 600, color: "#0f172a" }}
+                >
+                  {salaNombre}
+                </Typography>
+              </Box>
+            </Box>
+
+            <Divider sx={{ borderColor: "#f1f5f9" }} />
+
+            {/* Resumen de la ponencia */}
+            <Box>
+              <Stack direction="row" spacing={0.75} alignItems="center" mb={1}>
+                <DescriptionOutlinedIcon sx={{ fontSize: 17, color: "#475569" }} />
+                <Typography
+                  variant="subtitle2"
+                  sx={{
+                    fontFamily: FONT_FAMILY,
+                    fontWeight: 700,
+                    color: "#0f172a",
+                    fontSize: "0.88rem",
+                  }}
+                >
+                  Resumen
+                </Typography>
+              </Stack>
+              <Typography
+                variant="body2"
+                sx={{
+                  fontFamily: FONT_FAMILY,
+                  color: "#334155",
+                  lineHeight: 1.65,
+                  whiteSpace: "pre-line",
+                }}
+              >
+                {presentation.resumen || "No hay resumen disponible para esta ponencia."}
+              </Typography>
+            </Box>
+
+            {/* Palabras clave */}
+            {palabrasClave.length > 0 && (
+              <Box>
+                <Stack direction="row" spacing={0.75} alignItems="center" mb={1}>
+                  <LocalOfferOutlinedIcon sx={{ fontSize: 16, color: "#475569" }} />
+                  <Typography
+                    variant="subtitle2"
                     sx={{
-                      p: 1.25,
-                      borderRadius: 2,
-                      bgcolor: "#f8fafc",
-                      border: "1px solid #e2e8f0",
+                      fontFamily: FONT_FAMILY,
+                      fontWeight: 700,
+                      color: "#0f172a",
+                      fontSize: "0.88rem",
                     }}
                   >
-                    <Avatar
+                    Palabras clave
+                  </Typography>
+                </Stack>
+                <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap>
+                  {palabrasClave.map((palabra) => (
+                    <Chip
+                      key={palabra}
+                      label={palabra}
+                      size="small"
+                      variant="outlined"
                       sx={{
-                        width: 34,
-                        height: 34,
-                        bgcolor: author.esPrincipal ? "#245CD6" : "#e2e8f0",
-                        color: author.esPrincipal ? "#ffffff" : "#334155",
                         fontFamily: FONT_FAMILY,
-                        fontWeight: 700,
-                        fontSize: "0.78rem",
+                        fontSize: "0.75rem",
+                        borderColor: "#cbd5e1",
+                        color: "#334155",
+                      }}
+                    />
+                  ))}
+                </Stack>
+              </Box>
+            )}
+
+            <Divider sx={{ borderColor: "#f1f5f9" }} />
+
+            {/* Lista ordenada de autores y afiliaciones (HU-40.2b) */}
+            <Box>
+              <Stack direction="row" spacing={0.75} alignItems="center" mb={1.25}>
+                <GroupOutlinedIcon sx={{ fontSize: 17, color: "#475569" }} />
+                <Typography
+                  variant="subtitle2"
+                  sx={{
+                    fontFamily: FONT_FAMILY,
+                    fontWeight: 700,
+                    color: "#0f172a",
+                    fontSize: "0.88rem",
+                  }}
+                >
+                  Autores y afiliaciones
+                </Typography>
+              </Stack>
+
+              {authors.length > 0 ? (
+                <Stack spacing={1.25}>
+                  {authors.map((author) => (
+                    <Stack
+                      key={author.id}
+                      direction="row"
+                      spacing={1.5}
+                      alignItems="center"
+                      sx={{
+                        p: 1.25,
+                        borderRadius: 2,
+                        bgcolor: "#f8fafc",
+                        border: "1px solid #e2e8f0",
                       }}
                     >
-                      {getInitials(author.nombre)}
-                    </Avatar>
-
-                    <Box sx={{ flexGrow: 1, minWidth: 0 }}>
-                      <Stack
-                        direction="row"
-                        spacing={1}
-                        alignItems="center"
-                        flexWrap="wrap"
-                      >
-                        <Typography
-                          variant="body2"
-                          sx={{
-                            fontFamily: FONT_FAMILY,
-                            fontWeight: 700,
-                            color: "#0f172a",
-                          }}
-                        >
-                          {author.orden}. {author.nombre}
-                        </Typography>
-                        {author.esPrincipal && (
-                          <Chip
-                            label="Principal"
-                            size="small"
-                            sx={{
-                              height: 20,
-                              fontSize: "0.65rem",
-                              fontWeight: 600,
-                              fontFamily: FONT_FAMILY,
-                              bgcolor: "#eff6ff",
-                              color: "#245CD6",
-                            }}
-                          />
-                        )}
-                      </Stack>
-                      <Typography
-                        variant="caption"
+                      <Avatar
                         sx={{
+                          width: 34,
+                          height: 34,
+                          bgcolor: author.esPrincipal ? "#245CD6" : "#e2e8f0",
+                          color: author.esPrincipal ? "#ffffff" : "#334155",
                           fontFamily: FONT_FAMILY,
-                          color: "#64748b",
-                          display: "block",
+                          fontWeight: 700,
+                          fontSize: "0.78rem",
                         }}
                       >
-                        {author.afiliacion || "Afiliación institucional no especificada"}
-                      </Typography>
-                    </Box>
-                  </Stack>
-                ))}
-              </Stack>
-            ) : (
-              <Typography
-                variant="body2"
-                sx={{ fontFamily: FONT_FAMILY, color: "#64748b" }}
-              >
-                No hay autores registrados para esta ponencia.
-              </Typography>
-            )}
-          </Box>
-        </Stack>
+                        {getInitials(author.nombre)}
+                      </Avatar>
+
+                      <Box sx={{ flexGrow: 1, minWidth: 0 }}>
+                        <Stack
+                          direction="row"
+                          spacing={1}
+                          alignItems="center"
+                          flexWrap="wrap"
+                        >
+                          <Typography
+                            variant="body2"
+                            sx={{
+                              fontFamily: FONT_FAMILY,
+                              fontWeight: 700,
+                              color: "#0f172a",
+                            }}
+                          >
+                            {author.orden}. {author.nombre}
+                          </Typography>
+                          {author.esPrincipal && (
+                            <Chip
+                              label="Principal"
+                              size="small"
+                              sx={{
+                                height: 20,
+                                fontSize: "0.65rem",
+                                fontWeight: 600,
+                                fontFamily: FONT_FAMILY,
+                                bgcolor: "#eff6ff",
+                                color: "#245CD6",
+                              }}
+                            />
+                          )}
+                        </Stack>
+                        <Typography
+                          variant="caption"
+                          sx={{
+                            fontFamily: FONT_FAMILY,
+                            color: "#64748b",
+                            display: "block",
+                          }}
+                        >
+                          {author.afiliacion || "Afiliación institucional no especificada"}
+                        </Typography>
+                      </Box>
+                    </Stack>
+                  ))}
+                </Stack>
+              ) : (
+                <Typography
+                  variant="body2"
+                  sx={{ fontFamily: FONT_FAMILY, color: "#64748b" }}
+                >
+                  No hay autores registrados para esta ponencia.
+                </Typography>
+              )}
+            </Box>
+          </Stack>
+        )}
       </DialogContent>
 
       <DialogActions
