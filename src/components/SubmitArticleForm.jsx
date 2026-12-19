@@ -12,7 +12,7 @@ import {
   Chip,
   CircularProgress,
   Container,
-  Divider,
+  Grid,
   MenuItem,
   Stack,
   TextField,
@@ -22,6 +22,11 @@ import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import LockClockIcon from "@mui/icons-material/LockClock";
 import SaveIcon from "@mui/icons-material/Save";
 import SendIcon from "@mui/icons-material/Send";
+import NavigateNextRoundedIcon from "@mui/icons-material/NavigateNextRounded";
+import SchoolOutlinedIcon from "@mui/icons-material/SchoolOutlined";
+import CheckCircleOutlineRoundedIcon from "@mui/icons-material/CheckCircleOutlineRounded";
+import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
+import CalendarTodayOutlinedIcon from "@mui/icons-material/CalendarTodayOutlined";
 import PdfDropzoneField from "./PdfDropzoneField";
 import {
   articleSchema,
@@ -38,6 +43,8 @@ import {
 } from "../services/articleService";
 import { useModificationWindow } from "../hooks/useModificationWindow";
 
+const FONT_FAMILY = "'Inter', system-ui, -apple-system, sans-serif";
+
 export const LINEAS_TEMATICAS_OFICIALES = [
   { id: 1, nombre: "Sistemas Inteligentes" },
   { id: 2, nombre: "Tecnologías en Informática" },
@@ -45,6 +52,93 @@ export const LINEAS_TEMATICAS_OFICIALES = [
   { id: 4, nombre: "Sistemas de Software" },
   { id: 5, nombre: "Software en la práctica" },
 ];
+
+const labelSx = {
+  display: "block",
+  fontFamily: FONT_FAMILY,
+  fontWeight: 600,
+  color: "#1e293b",
+  mb: 0.65,
+  fontSize: "0.82rem",
+};
+
+const inputSx = {
+  "& .MuiOutlinedInput-root": {
+    fontFamily: FONT_FAMILY,
+    borderRadius: 2,
+    bgcolor: "#ffffff",
+    "& fieldset": { borderColor: "#cbd5e1" },
+    "&:hover fieldset": { borderColor: "#94a3b8" },
+    "&.Mui-focused fieldset": { borderColor: "#245CD6" },
+    "&.Mui-disabled": {
+      bgcolor: "#f8fafc",
+      "& fieldset": { borderColor: "#e2e8f0" },
+    },
+  },
+  "& input, & textarea, & .MuiSelect-select": {
+    fontFamily: FONT_FAMILY,
+    fontSize: "0.88rem",
+  },
+  "& .MuiFormHelperText-root": {
+    fontFamily: FONT_FAMILY,
+    mx: 0.5,
+  },
+};
+
+const primaryBtnSx = {
+  fontFamily: FONT_FAMILY,
+  textTransform: "none",
+  fontWeight: 600,
+  fontSize: "0.85rem",
+  borderRadius: 2,
+  bgcolor: "#245CD6",
+  boxShadow: "none",
+  whiteSpace: "nowrap",
+  height: 40,
+  px: 2.5,
+  "&:hover": { bgcolor: "#1d4ed8", boxShadow: "none" },
+  "&.Mui-disabled": {
+    bgcolor: "#e2e8f0",
+    color: "#64748b",
+  },
+};
+
+const secondaryBtnSx = {
+  fontFamily: FONT_FAMILY,
+  textTransform: "none",
+  fontWeight: 600,
+  fontSize: "0.85rem",
+  borderRadius: 2,
+  borderColor: "#cbd5e1",
+  color: "#334155",
+  whiteSpace: "nowrap",
+  height: 40,
+  px: 2.5,
+  "&:hover": { borderColor: "#94a3b8", bgcolor: "#f8fafc" },
+};
+
+function StepBadge({ number }) {
+  return (
+    <Box
+      sx={{
+        width: 28,
+        height: 28,
+        borderRadius: 1.5,
+        bgcolor: "#eff6ff",
+        color: "#245CD6",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        fontFamily: FONT_FAMILY,
+        fontWeight: 700,
+        fontSize: "0.82rem",
+        flexShrink: 0,
+      }}
+    >
+      {number}
+    </Box>
+  );
+}
 
 function normalizeKeywords(rawKeywords) {
   if (Array.isArray(rawKeywords)) {
@@ -148,6 +242,9 @@ export default function SubmitArticleForm({
   const inputsDisabled =
     isLocked || isSubmitting || Boolean(editionBlockedReason);
 
+  const isReadyToSubmit =
+    !inputsDisabled && isValid && (isEditMode || Boolean(selectedPdf));
+
   // Cargar catálogo de líneas temáticas y configuración vigente
   useEffect(() => {
     let active = true;
@@ -236,6 +333,7 @@ export default function SubmitArticleForm({
       active = false;
     };
   }, [initialArticle, isEditMode, reset, targetArticleId]);
+
   const handleAddKeyword = (rawValue) => {
     if (inputsDisabled) return;
     const clean = rawValue.replace(/,/g, "").trim();
@@ -330,22 +428,22 @@ export default function SubmitArticleForm({
     setSuccessMessage("");
 
     const payload = {
-    titulo: formData.titulo.trim(),
-    resumen: formData.resumen.trim(),
-    linea_tematica: Number(formData.linea_tematica),
-    palabras_clave: Array.isArray(formData.palabras_clave)
-      ? formData.palabras_clave.join(", ")
-      : formData.palabras_clave,
-    coautores: (formData.coautores || []).map((c) =>
-      typeof c === "string"
-        ? {
-            nombre_completo: c,
-            afiliacion: "Por definir",
-            correo: `${c.toLowerCase().replace(/\s+/g, ".")}@externo.org`,
-          }
-        : c
-    ),
-  };
+      titulo: formData.titulo.trim(),
+      resumen: formData.resumen.trim(),
+      linea_tematica: Number(formData.linea_tematica),
+      palabras_clave: Array.isArray(formData.palabras_clave)
+        ? formData.palabras_clave.join(", ")
+        : formData.palabras_clave,
+      coautores: (formData.coautores || []).map((c) =>
+        typeof c === "string"
+          ? {
+              nombre_completo: c,
+              afiliacion: "Por definir",
+              correo: `${c.toLowerCase().replace(/\s+/g, ".")}@externo.org`,
+            }
+          : c
+      ),
+    };
 
     // Flujo 1: Modo Edición de metadatos (HU-20.3)
     if (isEditMode) {
@@ -383,7 +481,6 @@ export default function SubmitArticleForm({
     }
 
     try {
-      // Datos y PDF en UNA petición: o se crea todo, o nada (HU-14 + HU-16).
       setUploadProgress(0);
       const created = await createArticleProposal(payload, selectedPdf, (percent) => {
         setUploadProgress(percent);
@@ -414,363 +511,718 @@ export default function SubmitArticleForm({
       setServerError(apiDetail);
     }
   };
-  return (
-    <Container maxWidth="md" sx={{ mt: 4, mb: 6 }}>
-      <Card
-        elevation={1}
-        sx={{
-          borderRadius: 3,
-          border: "1px solid #e2e8f0",
-          p: { xs: 2, sm: 4 },
-        }}
-      >
-        <CardContent>
-          <Stack spacing={3}>
-            {/* Encabezado de la vista */}
-            <Box>
-              {onCancel && (
-                <Button
-                  variant="text"
-                  size="small"
-                  startIcon={<ArrowBackIcon />}
-                  onClick={onCancel}
-                  sx={{ textTransform: "none", mb: 1, ml: -1 }}
-                >
-                  {isEditMode
-                    ? "Volver a Mis Artículos"
-                    : "Volver al panel principal"}
-                </Button>
-              )}
 
+  return (
+    <Box sx={{ bgcolor: "#f8fafc", minHeight: "calc(100dvh - 68px)", py: 4 }}>
+      <Container maxWidth="xl">
+        <Stack spacing={3}>
+          {/* Breadcrumb superior + badge de conferencia */}
+          <Stack
+            direction={{ xs: "column", sm: "row" }}
+            justifyContent="space-between"
+            alignItems={{ xs: "flex-start", sm: "center" }}
+            spacing={1}
+          >
+            <Stack
+              direction="row"
+              spacing={0.5}
+              alignItems="center"
+              sx={{ color: "#64748b" }}
+            >
+              <Typography variant="caption" sx={{ fontFamily: FONT_FAMILY, fontWeight: 500 }}>
+                Mi espacio
+              </Typography>
+              <NavigateNextRoundedIcon sx={{ fontSize: 15, color: "#94a3b8" }} />
+              <Typography variant="caption" sx={{ fontFamily: FONT_FAMILY, fontWeight: 500 }}>
+                Panel de autor
+              </Typography>
+              <NavigateNextRoundedIcon sx={{ fontSize: 15, color: "#94a3b8" }} />
               <Typography
-                variant="overline"
+                variant="caption"
+                sx={{ fontFamily: FONT_FAMILY, fontWeight: 600, color: "#0f172a" }}
+              >
+                {isEditMode ? "Editar artículo" : "Nueva postulación"}
+              </Typography>
+            </Stack>
+
+            <Stack direction="row" spacing={0.75} alignItems="center">
+              <SchoolOutlinedIcon sx={{ fontSize: 16, color: "#245CD6" }} />
+              <Typography
+                variant="caption"
+                sx={{ fontFamily: FONT_FAMILY, fontWeight: 700, color: "#245CD6" }}
+              >
+                Conferencia NEXO 2026
+              </Typography>
+            </Stack>
+          </Stack>
+
+          {/* Encabezado principal */}
+          <Box>
+            {onCancel && (
+              <Button
+                variant="text"
+                size="small"
+                startIcon={<ArrowBackIcon sx={{ fontSize: "16px !important" }} />}
+                onClick={onCancel}
                 sx={{
-                  display: "block",
-                  color: "#2859d8",
-                  fontWeight: 700,
-                  letterSpacing: 1,
+                  fontFamily: FONT_FAMILY,
+                  textTransform: "none",
+                  fontWeight: 600,
+                  color: "#245CD6",
+                  px: 0.75,
+                  ml: -0.75,
+                  mb: 0.75,
+                  "&:hover": { bgcolor: "#eff6ff" },
                 }}
               >
-                {isEditMode ? "Edición de Metadatos" : "Postulación de Ponencia"}
-              </Typography>
-              <Typography variant="h5" fontWeight={700} color="text.primary">
                 {isEditMode
-                  ? "Editar Datos del Artículo"
-                  : "Proponer Nuevo Artículo"}
-              </Typography>
-              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-                {isEditMode
-                  ? "Actualiza el título, línea temática, resumen, palabras clave o coautores antes de la fecha límite."
-                  : "Registra los metadatos principales, selecciona la línea temática y adjunta tu manuscrito en PDF."}
-              </Typography>
-            </Box>
+                  ? "Volver a Mis artículos"
+                  : "Volver al panel de autor"}
+              </Button>
+            )}
 
-            <Divider />
+            <Typography
+              variant="h4"
+              component="h1"
+              sx={{
+                fontFamily: FONT_FAMILY,
+                fontWeight: 800,
+                color: "#0f172a",
+                fontSize: { xs: "1.6rem", md: "1.9rem" },
+                letterSpacing: "-0.02em",
+              }}
+            >
+              {isEditMode
+                ? "Editar datos del artículo"
+                : "Postular nuevo artículo para la conferencia"}
+            </Typography>
+            <Typography
+              variant="body2"
+              sx={{ fontFamily: FONT_FAMILY, color: "#64748b", mt: 0.5 }}
+            >
+              {isEditMode
+                ? "Actualiza el título, línea temática, resumen, palabras clave o coautores antes de la fecha límite."
+                : "Completa los datos y revisa tu documento PDF antes de enviar la propuesta."}
+            </Typography>
 
-            {isLocked && (
-              <Alert
-                severity="warning"
-                icon={<LockClockIcon />}
-                sx={{ borderRadius: 2 }}
-              >
-                <AlertTitle sx={{ fontWeight: 700 }}>
-                  Convocatoria cerrada / Plazo de modificación finalizado
-                </AlertTitle>
+            <Stack direction="row" spacing={1.25} alignItems="center" sx={{ mt: 1.5 }}>
+              <Chip
+                label={
+                  isLocked
+                    ? "Convocatoria cerrada · Solo lectura"
+                    : isEditMode
+                    ? "Edición de metadatos"
+                    : "Borrador · No enviado"
+                }
+                size="small"
+                sx={{
+                  fontFamily: FONT_FAMILY,
+                  fontWeight: 600,
+                  fontSize: "0.75rem",
+                  bgcolor: isLocked ? "#fef3c7" : "#f1f5f9",
+                  color: isLocked ? "#92400e" : "#475569",
+                  border: `1px solid ${isLocked ? "#fde68a" : "#e2e8f0"}`,
+                }}
+              />
+            </Stack>
+          </Box>
+
+          {/* Banner de convocatoria */}
+          {isLocked ? (
+            <Alert
+              severity="warning"
+              icon={<LockClockIcon fontSize="small" />}
+              sx={{
+                fontFamily: FONT_FAMILY,
+                borderRadius: 2.5,
+                bgcolor: "#fefce8",
+                border: "1px solid #fde68a",
+                color: "#854d0e",
+              }}
+            >
+              <AlertTitle sx={{ fontFamily: FONT_FAMILY, fontWeight: 700, fontSize: "0.92rem" }}>
+                Convocatoria cerrada / Plazo de modificación finalizado
+              </AlertTitle>
+              <Typography variant="body2" sx={{ fontFamily: FONT_FAMILY, fontSize: "0.84rem" }}>
                 {reason}
-              </Alert>
-            )}
+              </Typography>
+            </Alert>
+          ) : (
+            <Alert
+              severity="info"
+              icon={<CalendarTodayOutlinedIcon fontSize="small" sx={{ color: "#245CD6" }} />}
+              sx={{
+                fontFamily: FONT_FAMILY,
+                borderRadius: 2.5,
+                bgcolor: "#eff6ff",
+                border: "1px solid #dbeafe",
+                color: "#1e40af",
+              }}
+            >
+              <Typography variant="body2" sx={{ fontFamily: FONT_FAMILY, fontWeight: 700, fontSize: "0.88rem" }}>
+                Convocatoria abierta para postulación y edición
+              </Typography>
+              <Typography variant="caption" sx={{ fontFamily: FONT_FAMILY, color: "#1d4ed8", display: "block", mt: 0.25 }}>
+                Los campos marcados con * son obligatorios. Puedes actualizar los datos o reemplazar el PDF antes del cierre.
+              </Typography>
+            </Alert>
+          )}
 
-            {!isLocked && editionBlockedReason && (
-              <Alert severity="warning">{editionBlockedReason}</Alert>
-            )}
-            {serverError && <Alert severity="error">{serverError}</Alert>}
-            {successMessage && <Alert severity="success">{successMessage}</Alert>}
+          {!isLocked && editionBlockedReason && (
+            <Alert severity="warning" sx={{ fontFamily: FONT_FAMILY, borderRadius: 2 }}>
+              {editionBlockedReason}
+            </Alert>
+          )}
+          {serverError && (
+            <Alert severity="error" sx={{ fontFamily: FONT_FAMILY, borderRadius: 2 }}>
+              {serverError}
+            </Alert>
+          )}
+          {successMessage && (
+            <Alert severity="success" sx={{ fontFamily: FONT_FAMILY, borderRadius: 2 }}>
+              {successMessage}
+            </Alert>
+          )}
 
-            {loadingArticle ? (
-              <Box sx={{ py: 6, textAlign: "center" }}>
-                <CircularProgress size={32} />
-                <Typography
-                  variant="body2"
-                  color="text.secondary"
-                  sx={{ mt: 1.5 }}
-                >
-                  Cargando metadatos actuales del artículo...
-                </Typography>
-              </Box>
-            ) : (
-              <Box component="form" onSubmit={handleSubmit(onSubmit)} noValidate>
-                <Stack spacing={3}>
-                  {/* 1. Título del artículo */}
-                  <Controller
-                    name="titulo"
-                    control={control}
-                    render={({ field }) => (
-                      <TextField
-                        {...field}
-                        fullWidth
-                        required
-                        disabled={inputsDisabled}
-                        id="articulo-titulo"
-                        label="Título del artículo"
-                        placeholder="Ej. Arquitectura basada en microservicios para sistemas académicos"
-                        error={Boolean(errors.titulo)}
-                        helperText={
-                          errors.titulo?.message ||
-                          `${(field.value || "").length}/200 caracteres`
-                        }
-                      />
-                    )}
-                  />
-
-                  {/* 2. Selector desplegable de las 5 Líneas Temáticas oficiales */}
-                  <Controller
-                    name="linea_tematica"
-                    control={control}
-                    render={({ field }) => (
-                      <TextField
-                        {...field}
-                        select
-                        fullWidth
-                        required
-                        disabled={inputsDisabled}
-                        id="articulo-linea-tematica"
-                        label="Línea temática"
-                        error={Boolean(errors.linea_tematica)}
-                        helperText={
-                          errors.linea_tematica?.message ||
-                          "Selecciona una de las 5 líneas temáticas oficiales del evento."
-                        }
+          {loadingArticle ? (
+            <Card
+              elevation={0}
+              sx={{
+                borderRadius: 3,
+                border: "1px solid #e2e8f0",
+                bgcolor: "#ffffff",
+                py: 8,
+                textAlign: "center",
+              }}
+            >
+              <CircularProgress size={30} sx={{ color: "#245CD6" }} />
+              <Typography
+                variant="body2"
+                sx={{ fontFamily: FONT_FAMILY, color: "#64748b", mt: 1.5 }}
+              >
+                Cargando metadatos actuales del artículo...
+              </Typography>
+            </Card>
+          ) : (
+            <Box component="form" onSubmit={handleSubmit(onSubmit)} noValidate>
+              <Stack spacing={3}>
+                <Grid container spacing={3} alignItems="flex-start">
+                  {/* COLUMNA IZQUIERDA: 1. Datos del artículo y 2. Línea temática */}
+                  <Grid size={{ xs: 12, lg: isEditMode ? 12 : 7 }}>
+                    <Stack spacing={3}>
+                      {/* Card 1: Datos del artículo */}
+                      <Card
+                        elevation={0}
+                        sx={{
+                          borderRadius: 3,
+                          border: "1px solid #e2e8f0",
+                          bgcolor: "#ffffff",
+                        }}
                       >
-                        {thematicLines.map((linea) => (
-                          <MenuItem key={linea.id} value={linea.id}>
-                            {linea.nombre}
-                          </MenuItem>
-                        ))}
-                      </TextField>
-                    )}
-                  />
+                        <CardContent sx={{ p: 3 }}>
+                          <Stack spacing={2.5}>
+                            <Box>
+                              <Stack direction="row" spacing={1.25} alignItems="center">
+                                <StepBadge number={1} />
+                                <Typography
+                                  variant="h6"
+                                  sx={{
+                                    fontFamily: FONT_FAMILY,
+                                    fontWeight: 700,
+                                    color: "#0f172a",
+                                    fontSize: "1.05rem",
+                                  }}
+                                >
+                                  Datos del artículo
+                                </Typography>
+                              </Stack>
+                              <Typography
+                                variant="caption"
+                                sx={{ fontFamily: FONT_FAMILY, color: "#64748b", display: "block", mt: 0.5 }}
+                              >
+                                Presenta tu investigación a la comunidad académica.
+                              </Typography>
+                            </Box>
 
-                  {/* 3. Resumen (Abstract) con contador dinámico de palabras (máx. 300) */}
-                  <Box>
-                    <Controller
-                      name="resumen"
-                      control={control}
-                      render={({ field }) => (
-                        <TextField
-                          {...field}
-                          fullWidth
-                          required
-                          multiline
-                          minRows={5}
-                          maxRows={10}
-                          disabled={inputsDisabled}
-                          id="articulo-resumen"
-                          label="Resumen (Abstract)"
-                          placeholder="Describe el objetivo, metodología y principales aportes del artículo..."
-                          error={Boolean(errors.resumen) || isOverWordLimit}
-                          helperText={errors.resumen?.message}
-                        />
-                      )}
-                    />
+                            {/* Título */}
+                            <Box>
+                              <Typography variant="caption" sx={labelSx}>
+                                Título del artículo *
+                              </Typography>
+                              <Controller
+                                name="titulo"
+                                control={control}
+                                render={({ field }) => (
+                                  <TextField
+                                    {...field}
+                                    fullWidth
+                                    size="small"
+                                    disabled={inputsDisabled}
+                                    id="articulo-titulo"
+                                    placeholder="Ej. Arquitectura basada en microservicios para sistemas académicos"
+                                    error={Boolean(errors.titulo)}
+                                    helperText={
+                                      errors.titulo?.message ||
+                                      `${(field.value || "").length}/200 caracteres`
+                                    }
+                                    sx={inputSx}
+                                  />
+                                )}
+                              />
+                            </Box>
+
+                            {/* Resumen */}
+                            <Box>
+                              <Typography variant="caption" sx={labelSx}>
+                                Resumen / Abstract *
+                              </Typography>
+                              <Controller
+                                name="resumen"
+                                control={control}
+                                render={({ field }) => (
+                                  <TextField
+                                    {...field}
+                                    fullWidth
+                                    multiline
+                                    minRows={5}
+                                    maxRows={10}
+                                    disabled={inputsDisabled}
+                                    id="articulo-resumen"
+                                    placeholder="Describe el objetivo, metodología y principales aportes del artículo..."
+                                    error={Boolean(errors.resumen) || isOverWordLimit}
+                                    helperText={errors.resumen?.message}
+                                    sx={inputSx}
+                                  />
+                                )}
+                              />
+                              <Box
+                                sx={{
+                                  display: "flex",
+                                  justifyContent: "space-between",
+                                  alignItems: "center",
+                                  mt: 0.5,
+                                }}
+                              >
+                                <Typography
+                                  variant="caption"
+                                  sx={{ fontFamily: FONT_FAMILY, color: "#64748b" }}
+                                >
+                                  Máximo {MAX_ABSTRACT_WORDS} palabras.
+                                </Typography>
+                                <Typography
+                                  variant="caption"
+                                  sx={{
+                                    fontFamily: FONT_FAMILY,
+                                    fontWeight: 600,
+                                    color: isOverWordLimit
+                                      ? "#dc2626"
+                                      : wordCount >= 270
+                                      ? "#d97706"
+                                      : "#64748b",
+                                  }}
+                                >
+                                  {wordCount} / {MAX_ABSTRACT_WORDS} palabras
+                                </Typography>
+                              </Box>
+                            </Box>
+
+                            {/* Palabras clave */}
+                            <Box>
+                              <Typography variant="caption" sx={labelSx}>
+                                Palabras clave
+                              </Typography>
+                              <TextField
+                                fullWidth
+                                size="small"
+                                disabled={inputsDisabled}
+                                id="articulo-palabras-clave"
+                                placeholder="Escribe una palabra clave y presiona Enter o coma (,)"
+                                value={keywordInput}
+                                onChange={(e) => setKeywordInput(e.target.value)}
+                                onKeyDown={handleKeywordKeyDown}
+                                onBlur={() => handleAddKeyword(keywordInput)}
+                                error={Boolean(errors.palabras_clave)}
+                                helperText={
+                                  isLocked
+                                    ? "No se pueden agregar ni eliminar palabras clave fuera de plazo."
+                                    : errors.palabras_clave?.message ||
+                                      "Agrega términos relevantes separados por Enter o coma."
+                                }
+                                sx={inputSx}
+                              />
+
+                              {palabrasClave.length > 0 && (
+                                <Stack
+                                  direction="row"
+                                  spacing={0.75}
+                                  flexWrap="wrap"
+                                  useFlexGap
+                                  sx={{ mt: 1.25 }}
+                                >
+                                  {palabrasClave.map((kw) => (
+                                    <Chip
+                                      key={kw}
+                                      label={kw}
+                                      size="small"
+                                      disabled={inputsDisabled}
+                                      onDelete={
+                                        inputsDisabled
+                                          ? undefined
+                                          : () => handleDeleteKeyword(kw)
+                                      }
+                                      sx={{
+                                        fontFamily: FONT_FAMILY,
+                                        fontWeight: 600,
+                                        fontSize: "0.75rem",
+                                        bgcolor: "#eff6ff",
+                                        color: "#245CD6",
+                                        border: "1px solid #dbeafe",
+                                      }}
+                                    />
+                                  ))}
+                                </Stack>
+                              )}
+                            </Box>
+
+                            {/* Coautores */}
+                            <Box>
+                              <Typography variant="caption" sx={labelSx}>
+                                Coautores (opcional)
+                              </Typography>
+                              <TextField
+                                fullWidth
+                                size="small"
+                                disabled={inputsDisabled}
+                                id="articulo-coautores"
+                                placeholder="Escribe el nombre o correo del coautor y presiona Enter o coma (,)"
+                                value={coauthorInput}
+                                onChange={(e) => setCoauthorInput(e.target.value)}
+                                onKeyDown={handleCoauthorKeyDown}
+                                onBlur={() => handleAddCoauthor(coauthorInput)}
+                                error={Boolean(errors.coautores)}
+                                helperText={
+                                  errors.coautores?.message ||
+                                  "Agrega coautores si el trabajo fue elaborado en equipo."
+                                }
+                                sx={inputSx}
+                              />
+
+                              {coautores.length > 0 && (
+                                <Stack
+                                  direction="row"
+                                  spacing={0.75}
+                                  flexWrap="wrap"
+                                  useFlexGap
+                                  sx={{ mt: 1.25 }}
+                                >
+                                  {coautores.map((coauthor) => (
+                                    <Chip
+                                      key={coauthor}
+                                      label={coauthor}
+                                      size="small"
+                                      variant="outlined"
+                                      disabled={inputsDisabled}
+                                      onDelete={
+                                        inputsDisabled
+                                          ? undefined
+                                          : () => handleDeleteCoauthor(coauthor)
+                                      }
+                                      sx={{
+                                        fontFamily: FONT_FAMILY,
+                                        fontWeight: 500,
+                                        fontSize: "0.75rem",
+                                        borderColor: "#cbd5e1",
+                                        color: "#334155",
+                                        bgcolor: "#f8fafc",
+                                      }}
+                                    />
+                                  ))}
+                                </Stack>
+                              )}
+                            </Box>
+                          </Stack>
+                        </CardContent>
+                      </Card>
+
+                      {/* Card 2: Línea temática */}
+                      <Card
+                        elevation={0}
+                        sx={{
+                          borderRadius: 3,
+                          border: "1px solid #e2e8f0",
+                          bgcolor: "#ffffff",
+                        }}
+                      >
+                        <CardContent sx={{ p: 3 }}>
+                          <Stack spacing={2}>
+                            <Box>
+                              <Stack direction="row" spacing={1.25} alignItems="center">
+                                <StepBadge number={2} />
+                                <Typography
+                                  variant="h6"
+                                  sx={{
+                                    fontFamily: FONT_FAMILY,
+                                    fontWeight: 700,
+                                    color: "#0f172a",
+                                    fontSize: "1.05rem",
+                                  }}
+                                >
+                                  Línea temática
+                                </Typography>
+                              </Stack>
+                              <Typography
+                                variant="caption"
+                                sx={{ fontFamily: FONT_FAMILY, color: "#64748b", display: "block", mt: 0.5 }}
+                              >
+                                Elige la línea que mejor representa tu investigación.
+                              </Typography>
+                            </Box>
+
+                            <Box>
+                              <Typography variant="caption" sx={labelSx}>
+                                Selección de línea temática *
+                              </Typography>
+                              <Controller
+                                name="linea_tematica"
+                                control={control}
+                                render={({ field }) => (
+                                  <TextField
+                                    {...field}
+                                    select
+                                    fullWidth
+                                    size="small"
+                                    disabled={inputsDisabled}
+                                    id="articulo-linea-tematica"
+                                    error={Boolean(errors.linea_tematica)}
+                                    helperText={
+                                      errors.linea_tematica?.message ||
+                                      "Selecciona una de las 5 líneas temáticas oficiales del evento."
+                                    }
+                                    slotProps={{
+                                      select: {
+                                        MenuProps: {
+                                          disableScrollLock: true,
+                                        },
+                                      },
+                                    }}
+                                    sx={inputSx}
+                                  >
+                                    {thematicLines.map((linea) => (
+                                      <MenuItem
+                                        key={linea.id}
+                                        value={linea.id}
+                                        sx={{ fontFamily: FONT_FAMILY, fontSize: "0.88rem" }}
+                                      >
+                                        {linea.nombre}
+                                      </MenuItem>
+                                    ))}
+                                  </TextField>
+                                )}
+                              />
+                            </Box>
+                          </Stack>
+                        </CardContent>
+                      </Card>
+                    </Stack>
+                  </Grid>
+
+                  {/* COLUMNA DERECHA: 3. Documento inicial PDF */}
+                  {!isEditMode && (
+                    <Grid size={{ xs: 12, lg: 5 }}>
+                      <Card
+                        elevation={0}
+                        sx={{
+                          borderRadius: 3,
+                          border: "1px solid #e2e8f0",
+                          bgcolor: "#ffffff",
+                          position: { lg: "sticky" },
+                          top: { lg: 84 },
+                        }}
+                      >
+                        <CardContent sx={{ p: 3 }}>
+                          <Stack spacing={2.25}>
+                            <Box>
+                              <Stack direction="row" spacing={1.25} alignItems="center">
+                                <StepBadge number={3} />
+                                <Typography
+                                  variant="h6"
+                                  sx={{
+                                    fontFamily: FONT_FAMILY,
+                                    fontWeight: 700,
+                                    color: "#0f172a",
+                                    fontSize: "1.05rem",
+                                  }}
+                                >
+                                  Documento inicial PDF
+                                </Typography>
+                              </Stack>
+                              <Typography
+                                variant="caption"
+                                sx={{ fontFamily: FONT_FAMILY, color: "#64748b", display: "block", mt: 0.5 }}
+                              >
+                                Adjunta el artículo completo en formato PDF para su evaluación.
+                              </Typography>
+                            </Box>
+
+                            <PdfDropzoneField
+                              file={selectedPdf}
+                              error={pdfError}
+                              uploadProgress={uploadProgress}
+                              disabled={inputsDisabled}
+                              helperText={
+                                isLocked
+                                  ? "La carga o reemplazo del documento PDF está deshabilitada tras el cierre."
+                                  : "Arrastra tu manuscrito en formato PDF o haz clic para seleccionarlo (máx. 10 MB)."
+                              }
+                              onFileSelect={handlePdfSelect}
+                              onFileRemove={handlePdfRemove}
+                            />
+
+                            <Box
+                              sx={{
+                                p: 1.5,
+                                borderRadius: 2,
+                                bgcolor: "#f8fafc",
+                                border: "1px solid #e2e8f0",
+                                display: "flex",
+                                gap: 1,
+                                alignItems: "flex-start",
+                              }}
+                            >
+                              <InfoOutlinedIcon sx={{ fontSize: 16, color: "#64748b", mt: 0.15 }} />
+                              <Typography
+                                variant="caption"
+                                sx={{ fontFamily: FONT_FAMILY, color: "#64748b", lineHeight: 1.45 }}
+                              >
+                                Cargar el archivo no envía la propuesta automáticamente. Revisa todos los campos antes de confirmar.
+                              </Typography>
+                            </Box>
+                          </Stack>
+                        </CardContent>
+                      </Card>
+                    </Grid>
+                  )}
+                </Grid>
+
+                {/* Barra inferior de acciones (alineada a la derecha como en Figma) */}
+                <Card
+                  elevation={0}
+                  sx={{
+                    borderRadius: 3,
+                    border: "1px solid #e2e8f0",
+                    bgcolor: "#ffffff",
+                  }}
+                >
+                  <CardContent sx={{ p: { xs: 2.5, sm: 3 } }}>
                     <Box
                       sx={{
                         display: "flex",
-                        justifyContent: "flex-end",
-                        mt: 0.5,
+                        flexDirection: { xs: "column", sm: "row" },
+                        justifyContent: "space-between",
+                        alignItems: { xs: "stretch", sm: "center" },
+                        gap: 2,
+                        width: "100%",
                       }}
                     >
-                      <Typography
-                        variant="caption"
-                        fontWeight={600}
-                        color={
-                          isOverWordLimit
-                            ? "error.main"
-                            : wordCount >= 270
-                            ? "warning.main"
-                            : "text.secondary"
-                        }
-                      >
-                        {wordCount} / {MAX_ABSTRACT_WORDS} palabras
-                      </Typography>
-                    </Box>
-                  </Box>
-
-                  {/* 4. Palabras clave */}
-                  <Box>
-                    <TextField
-                      fullWidth
-                      disabled={inputsDisabled}
-                      id="articulo-palabras-clave"
-                      label="Palabras clave"
-                      placeholder="Escribe una palabra clave y presiona Enter o coma (,)"
-                      value={keywordInput}
-                      onChange={(e) => setKeywordInput(e.target.value)}
-                      onKeyDown={handleKeywordKeyDown}
-                      onBlur={() => handleAddKeyword(keywordInput)}
-                      error={Boolean(errors.palabras_clave)}
-                      helperText={
-                        isLocked
-                          ? "No se pueden agregar ni eliminar palabras clave fuera de plazo."
-                          : errors.palabras_clave?.message ||
-                            "Agrega términos relevantes separados por Enter o coma."
-                      }
-                    />
-
-                    {palabrasClave.length > 0 && (
-                      <Box
-                        sx={{
-                          display: "flex",
-                          flexWrap: "wrap",
-                          gap: 0.75,
-                          mt: 1.5,
-                        }}
-                      >
-                        {palabrasClave.map((kw) => (
-                          <Chip
-                            key={kw}
-                            label={kw}
-                            color="primary"
-                            variant="outlined"
-                            size="small"
-                            disabled={inputsDisabled}
-                            onDelete={
-                              inputsDisabled
-                                ? undefined
-                                : () => handleDeleteKeyword(kw)
-                            }
-                          />
-                        ))}
-                      </Box>
-                    )}
-                  </Box>
-
-                  {/* 5. Coautores */}
-                  <Box>
-                    <TextField
-                      fullWidth
-                      disabled={inputsDisabled}
-                      id="articulo-coautores"
-                      label="Coautores (opcional)"
-                      placeholder="Escribe el nombre o correo del coautor y presiona Enter o coma (,)"
-                      value={coauthorInput}
-                      onChange={(e) => setCoauthorInput(e.target.value)}
-                      onKeyDown={handleCoauthorKeyDown}
-                      onBlur={() => handleAddCoauthor(coauthorInput)}
-                      error={Boolean(errors.coautores)}
-                      helperText={
-                        errors.coautores?.message ||
-                        "Agrega coautores si el trabajo fue elaborado en equipo."
-                      }
-                    />
-
-                    {coautores.length > 0 && (
-                      <Box
-                        sx={{
-                          display: "flex",
-                          flexWrap: "wrap",
-                          gap: 0.75,
-                          mt: 1.5,
-                        }}
-                      >
-                        {coautores.map((coauthor) => (
-                          <Chip
-                            key={coauthor}
-                            label={coauthor}
-                            color="secondary"
-                            variant="outlined"
-                            size="small"
-                            disabled={inputsDisabled}
-                            onDelete={
-                              inputsDisabled
-                                ? undefined
-                                : () => handleDeleteCoauthor(coauthor)
-                            }
-                          />
-                        ))}
-                      </Box>
-                    )}
-                  </Box>
-
-                  {/* 6. Zona Drag & Drop PDF solo para creación inicial */}
-                  {!isEditMode && (
-                    <PdfDropzoneField
-                      file={selectedPdf}
-                      error={pdfError}
-                      uploadProgress={uploadProgress}
-                      disabled={inputsDisabled}
-                      helperText={
-                        isLocked
-                          ? "La carga o reemplazo del documento PDF está deshabilitada tras el cierre."
-                          : "Arrastra tu manuscrito en formato PDF o haz clic para seleccionarlo (máx. 10 MB)."
-                      }
-                      onFileSelect={handlePdfSelect}
-                      onFileRemove={handlePdfRemove}
-                    />
-                  )}
-
-                  {/* Acciones del formulario */}
-                  <Stack
-                    direction={{ xs: "column", sm: "row" }}
-                    spacing={1.5}
-                    justifyContent="flex-end"
-                    sx={{ pt: 1 }}
-                  >
-                    {onCancel && (
-                      <Button
-                        type="button"
-                        variant="outlined"
-                        disabled={isSubmitting}
-                        onClick={onCancel}
-                        sx={{ textTransform: "none", borderRadius: 2 }}
-                      >
-                        Cancelar
-                      </Button>
-                    )}
-
-                    <Button
-                      type="submit"
-                      variant="contained"
-                      size="large"
-                      disabled={
-                        inputsDisabled ||
-                        !isValid ||
-                        (!isEditMode && !selectedPdf)
-                      }
-                      endIcon={
-                        isSubmitting ? (
-                          <CircularProgress size={18} color="inherit" />
-                        ) : isLocked ? (
-                          <LockClockIcon />
-                        ) : isEditMode ? (
-                          <SaveIcon />
+                      <Stack direction="row" spacing={1.25} alignItems="flex-start" sx={{ flex: 1 }}>
+                        {isLocked ? (
+                          <LockClockIcon sx={{ fontSize: 20, color: "#d97706", mt: 0.15 }} />
+                        ) : isReadyToSubmit ? (
+                          <CheckCircleOutlineRoundedIcon sx={{ fontSize: 20, color: "#16a34a", mt: 0.15 }} />
                         ) : (
-                          <SendIcon />
-                        )
-                      }
-                      sx={{
-                        textTransform: "none",
-                        px: 4,
-                        borderRadius: 2,
-                        bgcolor: "#2859d8",
-                      }}
-                    >
-                      {isLocked
-                        ? "Plazo de modificación cerrado"
-                        : isSubmitting
-                        ? isEditMode
-                          ? "Guardando..."
-                          : "Registrando..."
-                        : isEditMode
-                        ? "Guardar cambios"
-                        : "Registrar propuesta"}
-                    </Button>
-                  </Stack>
-                </Stack>
-              </Box>
-            )}
-          </Stack>
-        </CardContent>
-      </Card>
-    </Container>
+                          <InfoOutlinedIcon sx={{ fontSize: 20, color: "#64748b", mt: 0.15 }} />
+                        )}
+                        <Box>
+                          <Typography
+                            variant="body2"
+                            sx={{ fontFamily: FONT_FAMILY, fontWeight: 700, color: "#0f172a" }}
+                          >
+                            {isLocked
+                              ? "Plazo de modificación cerrado"
+                              : isReadyToSubmit
+                              ? isEditMode
+                                ? "Cambios listos para guardar"
+                                : "Tu propuesta está lista para enviar"
+                              : "Completa los campos obligatorios"}
+                          </Typography>
+                          <Typography
+                            variant="caption"
+                            sx={{ fontFamily: FONT_FAMILY, color: "#64748b" }}
+                          >
+                            {isLocked
+                              ? "Los campos se muestran en modo de solo lectura."
+                              : isEditMode
+                              ? "Revisa los metadatos antes de guardar los cambios."
+                              : "Se enviará el manuscrito PDF junto con los datos del artículo."}
+                          </Typography>
+                        </Box>
+                      </Stack>
+
+                      <Box
+                        sx={{
+                          display: "flex",
+                          flexDirection: { xs: "column-reverse", sm: "row" },
+                          justifyContent: "flex-end",
+                          gap: 1.5,
+                          flexShrink: 0,
+                          ml: { sm: "auto" },
+                        }}
+                      >
+                        {onCancel && (
+                          <Button
+                            type="button"
+                            variant="outlined"
+                            disabled={isSubmitting}
+                            onClick={onCancel}
+                            sx={secondaryBtnSx}
+                          >
+                            Cancelar
+                          </Button>
+                        )}
+
+                        <Button
+                          type="submit"
+                          variant="contained"
+                          disabled={!isReadyToSubmit}
+                          startIcon={
+                            isSubmitting ? (
+                              <CircularProgress size={16} color="inherit" />
+                            ) : isLocked ? (
+                              <LockClockIcon sx={{ fontSize: "18px !important" }} />
+                            ) : isEditMode ? (
+                              <SaveIcon sx={{ fontSize: "18px !important" }} />
+                            ) : (
+                              <SendIcon sx={{ fontSize: "18px !important" }} />
+                            )
+                          }
+                          sx={primaryBtnSx}
+                        >
+                          {isLocked
+                            ? "Plazo de modificación cerrado"
+                            : isSubmitting
+                            ? isEditMode
+                              ? "Guardando..."
+                              : "Registrando..."
+                            : isEditMode
+                            ? "Guardar cambios"
+                            : "Enviar propuesta"}
+                        </Button>
+                      </Box>
+                    </Box>
+                  </CardContent>
+                </Card>
+              </Stack>
+            </Box>
+          )}
+
+          {/* Pie de página */}
+          <Box sx={{ mt: 2, pt: 2.5, borderTop: "1px solid #e2e8f0" }}>
+            <Typography variant="caption" sx={{ fontFamily: FONT_FAMILY, color: "#64748b" }}>
+              © 2026 nexo · Gestión académica conectada · Centro de ayuda · Privacidad · Contactar soporte
+            </Typography>
+          </Box>
+        </Stack>
+      </Container>
+    </Box>
   );
 }

@@ -75,7 +75,7 @@ export default function PinStepPage({ email, navigate }) {
                 fontSize: "0.95rem",
               }}
             >
-              Sistema de Gestión
+              Nexo
             </Typography>
             <Typography
               variant="caption"

@@ -3,6 +3,7 @@ import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   Alert,
+  Avatar,
   Box,
   Button,
   Card,
@@ -10,13 +11,80 @@ import {
   Chip,
   CircularProgress,
   Container,
+  Divider,
+  Grid,
   Snackbar,
   Stack,
   TextField,
   Typography,
 } from "@mui/material";
+import NavigateNextRoundedIcon from "@mui/icons-material/NavigateNextRounded";
+import PersonOutlineRoundedIcon from "@mui/icons-material/PersonOutlineRounded";
+import SchoolOutlinedIcon from "@mui/icons-material/SchoolOutlined";
+import SaveIcon from "@mui/icons-material/Save";
+import BadgeOutlinedIcon from "@mui/icons-material/BadgeOutlined";
+import LocalOfferOutlinedIcon from "@mui/icons-material/LocalOfferOutlined";
 import { profileSchema } from "../validations/profileSchema";
 import { getMyProfile, updateMyProfile } from "../services/profileService";
+
+const FONT_FAMILY = "'Inter', system-ui, -apple-system, sans-serif";
+
+const labelSx = {
+  display: "block",
+  fontFamily: FONT_FAMILY,
+  fontWeight: 600,
+  color: "#1e293b",
+  mb: 0.65,
+  fontSize: "0.8rem",
+};
+
+const inputSx = {
+  "& .MuiOutlinedInput-root": {
+    fontFamily: FONT_FAMILY,
+    borderRadius: 2,
+    bgcolor: "#ffffff",
+    minHeight: 40,
+    "& fieldset": { borderColor: "#cbd5e1" },
+    "&:hover fieldset": { borderColor: "#94a3b8" },
+    "&.Mui-focused fieldset": { borderColor: "#245CD6" },
+    "&.Mui-disabled": {
+      bgcolor: "#f8fafc",
+      "& fieldset": { borderColor: "#e2e8f0" },
+    },
+  },
+  "& input": {
+    fontFamily: FONT_FAMILY,
+    fontSize: "0.88rem",
+  },
+  "& .MuiFormHelperText-root": {
+    fontFamily: FONT_FAMILY,
+    mx: 0.5,
+  },
+};
+
+const primaryBtnSx = {
+  fontFamily: FONT_FAMILY,
+  textTransform: "none",
+  fontWeight: 600,
+  fontSize: "0.85rem",
+  borderRadius: 2,
+  bgcolor: "#245CD6",
+  boxShadow: "none",
+  whiteSpace: "nowrap",
+  height: 40,
+  px: 2.5,
+  "&:hover": { bgcolor: "#1d4ed8", boxShadow: "none" },
+  "&.Mui-disabled": {
+    bgcolor: "#e2e8f0",
+    color: "#64748b",
+  },
+};
+
+function getInitials(nombres = "", apellidos = "") {
+  const first = nombres.trim()[0] || "";
+  const last = apellidos.trim()[0] || "";
+  return `${first}${last}`.toUpperCase() || "U";
+}
 
 export default function ProfileForm() {
   const [loadingProfile, setLoadingProfile] = useState(true);
@@ -36,6 +104,7 @@ export default function ProfileForm() {
     control,
     handleSubmit,
     reset,
+    watch,
     formState: { errors, isValid, isDirty },
   } = useForm({
     resolver: zodResolver(profileSchema),
@@ -48,6 +117,11 @@ export default function ProfileForm() {
       pais: "",
     },
   });
+
+  const nombresValue = watch("nombres");
+  const apellidosValue = watch("apellidos");
+  const correoValue = watch("correo");
+  const fullName = `${nombresValue || ""} ${apellidosValue || ""}`.trim() || "Usuario";
 
   useEffect(() => {
     let isMounted = true;
@@ -152,183 +226,449 @@ export default function ProfileForm() {
 
   if (loadingProfile) {
     return (
-      <Container maxWidth="sm" sx={{ mt: 6, textAlign: "center" }}>
-        <CircularProgress />
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
-          Cargando información del perfil...
-        </Typography>
-      </Container>
+      <Box
+        sx={{
+          bgcolor: "#f8fafc",
+          minHeight: "calc(100dvh - 68px)",
+          display: "grid",
+          placeItems: "center",
+          py: 6,
+        }}
+      >
+        <Stack spacing={1.5} alignItems="center">
+          <CircularProgress size={30} sx={{ color: "#245CD6" }} />
+          <Typography variant="body2" sx={{ fontFamily: FONT_FAMILY, color: "#64748b" }}>
+            Cargando información del perfil...
+          </Typography>
+        </Stack>
+      </Box>
     );
   }
 
   return (
-    <Container maxWidth="sm" sx={{ mt: 4, mb: 4 }}>
-      <Card elevation={1} sx={{ borderRadius: 3, p: { xs: 2, md: 4 } }}>
-        <CardContent>
-          <Typography variant="h5" fontWeight="bold" gutterBottom color="text.primary">
-            Mi Perfil y Afiliación
-          </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-            Consulta y actualiza tu información personal y académica.
-          </Typography>
+    <Box sx={{ bgcolor: "#f8fafc", minHeight: "calc(100dvh - 68px)", py: 4 }}>
+      <Container maxWidth="xl">
+        <Stack spacing={3}>
+          {/* Breadcrumb y encabezado */}
+          <Box>
+            <Stack
+              direction="row"
+              spacing={0.5}
+              alignItems="center"
+              sx={{ mb: 0.75, color: "#64748b" }}
+            >
+              <Typography variant="caption" sx={{ fontFamily: FONT_FAMILY, fontWeight: 500 }}>
+                Cuenta
+              </Typography>
+              <NavigateNextRoundedIcon sx={{ fontSize: 15, color: "#94a3b8" }} />
+              <Typography
+                variant="caption"
+                sx={{ fontFamily: FONT_FAMILY, fontWeight: 600, color: "#0f172a" }}
+              >
+                Mi perfil
+              </Typography>
+            </Stack>
+
+            <Typography
+              variant="h4"
+              component="h1"
+              sx={{
+                fontFamily: FONT_FAMILY,
+                fontWeight: 800,
+                color: "#0f172a",
+                fontSize: { xs: "1.6rem", md: "1.9rem" },
+                letterSpacing: "-0.02em",
+              }}
+            >
+              Mi perfil y afiliación
+            </Typography>
+            <Typography
+              variant="body2"
+              sx={{ fontFamily: FONT_FAMILY, color: "#64748b", mt: 0.5 }}
+            >
+              Consulta y actualiza tu información personal y académica en la plataforma.
+            </Typography>
+          </Box>
 
           {loadError && (
-            <Alert severity="error" sx={{ mb: 3 }}>
+            <Alert severity="error" sx={{ fontFamily: FONT_FAMILY, borderRadius: 2 }}>
               {loadError}
             </Alert>
           )}
 
-          {(readonlyMeta.roles.length > 0 || readonlyMeta.especialidades.length > 0) && (
-            <Box
-              sx={{
-                mb: 3,
-                p: 2,
-                bgcolor: "#f8fafc",
-                borderRadius: 2,
-                border: "1px solid #e2e8f0",
-              }}
-            >
-              {readonlyMeta.roles.length > 0 && (
-                <Box sx={{ mb: readonlyMeta.especialidades.length > 0 ? 1.5 : 0 }}>
-                  <Typography variant="caption" fontWeight={700} color="text.secondary" display="block" gutterBottom>
-                    Roles asignados (solo lectura)
-                  </Typography>
-                  <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap>
-                    {readonlyMeta.roles.map((rol, idx) => {
-                      const label = typeof rol === "string" ? rol : rol?.nombre || "";
-                      return <Chip key={idx} label={label} size="small" color="primary" variant="outlined" />;
-                    })}
+          <Grid container spacing={3} alignItems="flex-start">
+            {/* COLUMNA IZQUIERDA: RESUMEN Y DATOS DE SOLO LECTURA */}
+            <Grid size={{ xs: 12, lg: 4 }}>
+              <Card
+                elevation={0}
+                sx={{
+                  borderRadius: 3,
+                  border: "1px solid #e2e8f0",
+                  bgcolor: "#ffffff",
+                }}
+              >
+                <CardContent sx={{ p: 3 }}>
+                  <Stack spacing={2.5}>
+                    <Stack direction="row" spacing={2} alignItems="center">
+                      <Avatar
+                        sx={{
+                          width: 52,
+                          height: 52,
+                          bgcolor: "#245CD6",
+                          color: "#ffffff",
+                          fontFamily: FONT_FAMILY,
+                          fontWeight: 700,
+                          fontSize: "1.1rem",
+                        }}
+                      >
+                        {getInitials(nombresValue, apellidosValue)}
+                      </Avatar>
+                      <Box sx={{ minWidth: 0 }}>
+                        <Typography
+                          variant="h6"
+                          noWrap
+                          sx={{
+                            fontFamily: FONT_FAMILY,
+                            fontWeight: 700,
+                            color: "#0f172a",
+                            fontSize: "1.05rem",
+                            lineHeight: 1.25,
+                          }}
+                        >
+                          {fullName}
+                        </Typography>
+                        <Typography
+                          variant="body2"
+                          noWrap
+                          sx={{ fontFamily: FONT_FAMILY, color: "#64748b", fontSize: "0.85rem" }}
+                        >
+                          {correoValue || "Sin correo registrado"}
+                        </Typography>
+                      </Box>
+                    </Stack>
+
+                    <Divider sx={{ borderColor: "#f1f5f9" }} />
+
+                    {readonlyMeta.roles.length > 0 && (
+                      <Box>
+                        <Stack direction="row" spacing={0.75} alignItems="center" sx={{ mb: 1 }}>
+                          <BadgeOutlinedIcon sx={{ fontSize: 16, color: "#64748b" }} />
+                          <Typography
+                            variant="caption"
+                            sx={{
+                              fontFamily: FONT_FAMILY,
+                              fontWeight: 700,
+                              color: "#475569",
+                              textTransform: "uppercase",
+                              letterSpacing: "0.04em",
+                            }}
+                          >
+                            Roles asignados
+                          </Typography>
+                        </Stack>
+                        <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap>
+                          {readonlyMeta.roles.map((rol, idx) => {
+                            const label = typeof rol === "string" ? rol : rol?.nombre || "";
+                            return (
+                              <Chip
+                                key={idx}
+                                label={label}
+                                size="small"
+                                sx={{
+                                  fontFamily: FONT_FAMILY,
+                                  fontWeight: 600,
+                                  fontSize: "0.75rem",
+                                  bgcolor: "#eff6ff",
+                                  color: "#245CD6",
+                                  border: "1px solid #dbeafe",
+                                }}
+                              />
+                            );
+                          })}
+                        </Stack>
+                      </Box>
+                    )}
+
+                    {readonlyMeta.especialidades.length > 0 && (
+                      <Box>
+                        <Stack direction="row" spacing={0.75} alignItems="center" sx={{ mb: 1 }}>
+                          <LocalOfferOutlinedIcon sx={{ fontSize: 16, color: "#64748b" }} />
+                          <Typography
+                            variant="caption"
+                            sx={{
+                              fontFamily: FONT_FAMILY,
+                              fontWeight: 700,
+                              color: "#475569",
+                              textTransform: "uppercase",
+                              letterSpacing: "0.04em",
+                            }}
+                          >
+                            Líneas temáticas vinculadas
+                          </Typography>
+                        </Stack>
+                        <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap>
+                          {readonlyMeta.especialidades.map((esp, idx) => {
+                            const label = typeof esp === "string" ? esp : esp?.nombre || "";
+                            return (
+                              <Chip
+                                key={idx}
+                                label={label}
+                                size="small"
+                                variant="outlined"
+                                sx={{
+                                  fontFamily: FONT_FAMILY,
+                                  fontWeight: 500,
+                                  fontSize: "0.75rem",
+                                  borderColor: "#cbd5e1",
+                                  color: "#334155",
+                                  bgcolor: "#f8fafc",
+                                }}
+                              />
+                            );
+                          })}
+                        </Stack>
+                      </Box>
+                    )}
                   </Stack>
-                </Box>
-              )}
+                </CardContent>
+              </Card>
+            </Grid>
 
-              {readonlyMeta.especialidades.length > 0 && (
-                <Box>
-                  <Typography variant="caption" fontWeight={700} color="text.secondary" display="block" gutterBottom>
-                    Líneas temáticas vinculadas
-                  </Typography>
-                  <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap>
-                    {readonlyMeta.especialidades.map((esp, idx) => {
-                      const label = typeof esp === "string" ? esp : esp?.nombre || "";
-                      return <Chip key={idx} label={label} size="small" color="info" variant="outlined" />;
-                    })}
-                  </Stack>
-                </Box>
-              )}
-            </Box>
-          )}
+            {/* COLUMNA DERECHA: FORMULARIOS EDITABLES */}
+            <Grid size={{ xs: 12, lg: 8 }}>
+              <Box component="form" onSubmit={handleSubmit(onSubmit)} noValidate>
+                <Stack spacing={3}>
+                  {/* Tarjeta: Datos personales */}
+                  <Card
+                    elevation={0}
+                    sx={{
+                      borderRadius: 3,
+                      border: "1px solid #e2e8f0",
+                      bgcolor: "#ffffff",
+                    }}
+                  >
+                    <CardContent sx={{ p: 3 }}>
+                      <Stack spacing={2.5}>
+                        <Stack direction="row" spacing={1.25} alignItems="center">
+                          <Box
+                            sx={{
+                              width: 36,
+                              height: 36,
+                              borderRadius: 2,
+                              bgcolor: "#eff6ff",
+                              color: "#245CD6",
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                              flexShrink: 0,
+                            }}
+                          >
+                            <PersonOutlineRoundedIcon fontSize="small" />
+                          </Box>
+                          <Typography
+                            variant="h6"
+                            sx={{
+                              fontFamily: FONT_FAMILY,
+                              fontWeight: 700,
+                              color: "#0f172a",
+                              fontSize: "1.05rem",
+                            }}
+                          >
+                            Datos personales
+                          </Typography>
+                        </Stack>
 
-          <Box component="form" onSubmit={handleSubmit(onSubmit)} noValidate>
-            <Stack spacing={2.5}>
-              <Typography variant="subtitle1" fontWeight="bold" color="primary">
-                1. Datos Personales
-              </Typography>
+                        <Grid container spacing={2}>
+                          <Grid size={{ xs: 12, sm: 6 }}>
+                            <Typography variant="caption" sx={labelSx}>
+                              Nombres *
+                            </Typography>
+                            <Controller
+                              name="nombres"
+                              control={control}
+                              render={({ field }) => (
+                                <TextField
+                                  {...field}
+                                  fullWidth
+                                  size="small"
+                                  disabled={saving}
+                                  placeholder="Tus nombres"
+                                  error={!!errors.nombres}
+                                  helperText={errors.nombres?.message}
+                                  sx={inputSx}
+                                />
+                              )}
+                            />
+                          </Grid>
 
-              <Controller
-                name="nombres"
-                control={control}
-                render={({ field }) => (
-                  <TextField
-                    {...field}
-                    fullWidth
-                    required
-                    disabled={saving}
-                    label="Nombres"
-                    error={!!errors.nombres}
-                    helperText={errors.nombres?.message}
-                  />
-                )}
-              />
+                          <Grid size={{ xs: 12, sm: 6 }}>
+                            <Typography variant="caption" sx={labelSx}>
+                              Apellidos *
+                            </Typography>
+                            <Controller
+                              name="apellidos"
+                              control={control}
+                              render={({ field }) => (
+                                <TextField
+                                  {...field}
+                                  fullWidth
+                                  size="small"
+                                  disabled={saving}
+                                  placeholder="Tus apellidos"
+                                  error={!!errors.apellidos}
+                                  helperText={errors.apellidos?.message}
+                                  sx={inputSx}
+                                />
+                              )}
+                            />
+                          </Grid>
 
-              <Controller
-                name="apellidos"
-                control={control}
-                render={({ field }) => (
-                  <TextField
-                    {...field}
-                    fullWidth
-                    required
-                    disabled={saving}
-                    label="Apellidos"
-                    error={!!errors.apellidos}
-                    helperText={errors.apellidos?.message}
-                  />
-                )}
-              />
+                          <Grid size={{ xs: 12 }}>
+                            <Typography variant="caption" sx={labelSx}>
+                              Correo electrónico
+                            </Typography>
+                            <Controller
+                              name="correo"
+                              control={control}
+                              render={({ field }) => (
+                                <TextField
+                                  {...field}
+                                  fullWidth
+                                  size="small"
+                                  disabled
+                                  type="email"
+                                  error={!!errors.correo}
+                                  helperText={errors.correo?.message || "El correo electrónico no se puede modificar desde aquí."}
+                                  sx={inputSx}
+                                />
+                              )}
+                            />
+                          </Grid>
+                        </Grid>
+                      </Stack>
+                    </CardContent>
+                  </Card>
 
-              <Controller
-                name="correo"
-                control={control}
-                render={({ field }) => (
-                  <TextField
-                    {...field}
-                    fullWidth
-                    disabled
-                    type="email"
-                    label="Correo Electrónico"
-                    error={!!errors.correo}
-                    helperText={errors.correo?.message}
-                  />
-                )}
-              />
+                  {/* Tarjeta: Datos de afiliación */}
+                  <Card
+                    elevation={0}
+                    sx={{
+                      borderRadius: 3,
+                      border: "1px solid #e2e8f0",
+                      bgcolor: "#ffffff",
+                    }}
+                  >
+                    <CardContent sx={{ p: 3 }}>
+                      <Stack spacing={2.5}>
+                        <Stack direction="row" spacing={1.25} alignItems="center">
+                          <Box
+                            sx={{
+                              width: 36,
+                              height: 36,
+                              borderRadius: 2,
+                              bgcolor: "#eff6ff",
+                              color: "#245CD6",
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                              flexShrink: 0,
+                            }}
+                          >
+                            <SchoolOutlinedIcon fontSize="small" />
+                          </Box>
+                          <Typography
+                            variant="h6"
+                            sx={{
+                              fontFamily: FONT_FAMILY,
+                              fontWeight: 700,
+                              color: "#0f172a",
+                              fontSize: "1.05rem",
+                            }}
+                          >
+                            Datos de afiliación
+                          </Typography>
+                        </Stack>
 
-              <Typography variant="subtitle1" fontWeight="bold" color="primary" sx={{ pt: 1 }}>
-                2. Datos de Afiliación
-              </Typography>
+                        <Grid container spacing={2}>
+                          <Grid size={{ xs: 12, sm: 7 }}>
+                            <Typography variant="caption" sx={labelSx}>
+                              Institución / Universidad *
+                            </Typography>
+                            <Controller
+                              name="afiliacion"
+                              control={control}
+                              render={({ field }) => (
+                                <TextField
+                                  {...field}
+                                  fullWidth
+                                  size="small"
+                                  disabled={saving}
+                                  placeholder="Ej. Universidad Santiago de Cali"
+                                  error={!!errors.afiliacion}
+                                  helperText={errors.afiliacion?.message}
+                                  sx={inputSx}
+                                />
+                              )}
+                            />
+                          </Grid>
 
-              <Controller
-                name="afiliacion"
-                control={control}
-                render={({ field }) => (
-                  <TextField
-                    {...field}
-                    fullWidth
-                    required
-                    disabled={saving}
-                    label="Institución / Universidad"
-                    error={!!errors.afiliacion}
-                    helperText={errors.afiliacion?.message}
-                  />
-                )}
-              />
+                          <Grid size={{ xs: 12, sm: 5 }}>
+                            <Typography variant="caption" sx={labelSx}>
+                              País *
+                            </Typography>
+                            <Controller
+                              name="pais"
+                              control={control}
+                              render={({ field }) => (
+                                <TextField
+                                  {...field}
+                                  fullWidth
+                                  size="small"
+                                  disabled={saving}
+                                  placeholder="Ej. Colombia"
+                                  error={!!errors.pais}
+                                  helperText={errors.pais?.message}
+                                  sx={inputSx}
+                                />
+                              )}
+                            />
+                          </Grid>
+                        </Grid>
 
-              <Controller
-                name="pais"
-                control={control}
-                render={({ field }) => (
-                  <TextField
-                    {...field}
-                    fullWidth
-                    required
-                    disabled={saving}
-                    label="País"
-                    error={!!errors.pais}
-                    helperText={errors.pais?.message}
-                  />
-                )}
-              />
-
-              <Box sx={{ pt: 2, display: "flex", justifyContent: "flex-end" }}>
-                <Button
-                  type="submit"
-                  variant="contained"
-                  size="large"
-                  disabled={!isValid || !isDirty || saving}
-                  startIcon={saving ? <CircularProgress size={18} color="inherit" /> : null}
-                  sx={{
-                    textTransform: "none",
-                    px: 4,
-                    borderRadius: 2,
-                    width: { xs: "100%", sm: "auto" },
-                  }}
-                >
-                  {saving ? "Guardando..." : "Guardar Cambios"}
-                </Button>
+                        <Box sx={{ display: "flex", justifyContent: "flex-end", width: "100%", pt: 0.5 }}>
+                          <Button
+                            type="submit"
+                            variant="contained"
+                            size="small"
+                            disabled={!isValid || !isDirty || saving}
+                            startIcon={
+                              saving ? (
+                                <CircularProgress size={16} color="inherit" />
+                              ) : (
+                                <SaveIcon sx={{ fontSize: "18px !important" }} />
+                              )
+                            }
+                            sx={{ ...primaryBtnSx, width: { xs: "100%", sm: "auto" } }}
+                          >
+                            {saving ? "Guardando..." : "Guardar cambios"}
+                          </Button>
+                        </Box>
+                      </Stack>
+                    </CardContent>
+                  </Card>
+                </Stack>
               </Box>
-            </Stack>
+            </Grid>
+          </Grid>
+
+          {/* Pie de página */}
+          <Box sx={{ mt: 2, pt: 2.5, borderTop: "1px solid #e2e8f0" }}>
+            <Typography variant="caption" sx={{ fontFamily: FONT_FAMILY, color: "#64748b" }}>
+              © 2026 nexo · Gestión académica conectada · Centro de ayuda · Privacidad · Contactar soporte
+            </Typography>
           </Box>
-        </CardContent>
-      </Card>
+        </Stack>
+      </Container>
 
       <Snackbar
         open={snackbar.open}
@@ -340,11 +680,11 @@ export default function ProfileForm() {
           onClose={handleCloseSnackbar}
           severity={snackbar.severity}
           variant="filled"
-          sx={{ width: "100%" }}
+          sx={{ width: "100%", fontFamily: FONT_FAMILY, borderRadius: 2 }}
         >
           {snackbar.message}
         </Alert>
       </Snackbar>
-    </Container>
+    </Box>
   );
 }

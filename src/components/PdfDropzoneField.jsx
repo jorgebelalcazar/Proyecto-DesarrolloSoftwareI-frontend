@@ -9,9 +9,11 @@ import {
   Stack,
   Typography,
 } from "@mui/material";
-import CloudUploadIcon from "@mui/icons-material/CloudUpload";
-import PictureAsPdfIcon from "@mui/icons-material/PictureAsPdf";
-import CloseIcon from "@mui/icons-material/Close";
+import CloudUploadOutlinedIcon from "@mui/icons-material/CloudUploadOutlined";
+import PictureAsPdfOutlinedIcon from "@mui/icons-material/PictureAsPdfOutlined";
+import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
+
+const FONT_FAMILY = "'Inter', system-ui, -apple-system, sans-serif";
 
 function formatFileSize(bytes) {
   if (!bytes && bytes !== 0) return "";
@@ -27,7 +29,7 @@ export default function PdfDropzoneField({
   onFileSelect,
   onFileRemove,
   disabled = false,
-  helperText = "Arrastra tu manuscrito en formato PDF o haz clic para seleccionarlo (máx. 10 MB).",
+  helperText = "Solo PDF · Máximo 10 MB",
 }) {
   const inputRef = useRef(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -70,8 +72,18 @@ export default function PdfDropzoneField({
 
   return (
     <Box>
-      <Typography variant="subtitle2" fontWeight={600} sx={{ mb: 1 }}>
-        Documento del artículo (PDF) *
+      <Typography
+        variant="caption"
+        sx={{
+          display: "block",
+          fontFamily: FONT_FAMILY,
+          fontWeight: 600,
+          color: "#1e293b",
+          mb: 1,
+          fontSize: "0.82rem",
+        }}
+      >
+        Archivo del artículo *
       </Typography>
 
       <input
@@ -91,17 +103,23 @@ export default function PdfDropzoneField({
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
           sx={{
-            p: 3,
+            p: { xs: 3, sm: 3.5 },
             textAlign: "center",
             borderRadius: 2.5,
             borderStyle: "dashed",
-            borderWidth: 2,
+            borderWidth: 1.5,
             borderColor: error
               ? "#dc2626"
               : isDragging
-              ? "#2859d8"
-              : "#cbd5e1",
-            bgcolor: isDragging ? "rgba(40, 89, 216, 0.04)" : "#f8fafc",
+              ? "#245CD6"
+              : disabled
+              ? "#cbd5e1"
+              : "#93c5fd",
+            bgcolor: disabled
+              ? "#f8fafc"
+              : isDragging
+              ? "#dbeafe"
+              : "#eff6ff",
             cursor: disabled ? "not-allowed" : "pointer",
             transition: "all 0.2s ease",
             "&:hover": {
@@ -109,34 +127,111 @@ export default function PdfDropzoneField({
                 ? "#cbd5e1"
                 : error
                 ? "#dc2626"
-                : "#2859d8",
-              bgcolor: disabled ? "#f8fafc" : "rgba(40, 89, 216, 0.03)",
+                : "#245CD6",
+              bgcolor: disabled ? "#f8fafc" : "#e0edff",
             },
           }}
         >
-          <Stack spacing={1} alignItems="center">
-            <CloudUploadIcon
+          <Box
+            sx={{
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 1.25,
+              width: "100%",
+              textAlign: "center",
+            }}
+          >
+            <Box
               sx={{
-                fontSize: 40,
-                color: error ? "#dc2626" : isDragging ? "#2859d8" : "#64748b",
+                width: 44,
+                height: 44,
+                mx: "auto",
+                borderRadius: 2,
+                bgcolor: "#ffffff",
+                border: "1px solid #e2e8f0",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                color: error ? "#dc2626" : disabled ? "#64748b" : "#245CD6",
               }}
-            />
-            <Typography variant="body1" fontWeight={600} color="text.primary">
-              Arrastra y suelta tu archivo PDF aquí
-            </Typography>
-            <Typography variant="caption" color="text.secondary">
-              {helperText}
-            </Typography>
+            >
+              <CloudUploadOutlinedIcon fontSize="small" />
+            </Box>
+
+            <Box sx={{ textAlign: "center", width: "100%" }}>
+              <Typography
+                variant="body2"
+                sx={{
+                  fontFamily: FONT_FAMILY,
+                  fontWeight: 700,
+                  color: disabled ? "#475569" : "#245CD6",
+                  fontSize: "0.92rem",
+                  textAlign: "center",
+                }}
+              >
+                Arrastra y suelta tu PDF aquí
+              </Typography>
+              <Typography
+                variant="caption"
+                sx={{
+                  fontFamily: FONT_FAMILY,
+                  color: "#64748b",
+                  display: "block",
+                  mt: 0.25,
+                  textAlign: "center",
+                }}
+              >
+                o selecciona un archivo desde tu dispositivo
+              </Typography>
+            </Box>
+
             <Button
               type="button"
               variant="outlined"
-              size="small"
               disabled={disabled}
-              sx={{ mt: 1, textTransform: "none", borderRadius: 2 }}
+              sx={{
+                mt: 0.5,
+                mx: "auto",
+                width: "fit-content",
+                minWidth: 160,
+                fontFamily: FONT_FAMILY,
+                textTransform: "none",
+                fontWeight: 600,
+                fontSize: "0.84rem",
+                borderRadius: 2,
+                height: 40,
+                px: 2.5,
+                bgcolor: "#ffffff",
+                borderColor: "#cbd5e1",
+                color: "#0f172a",
+                "&:hover": {
+                  bgcolor: "#f8fafc",
+                  borderColor: "#94a3b8",
+                },
+                "&.Mui-disabled": {
+                  bgcolor: "#f1f5f9",
+                  borderColor: "#e2e8f0",
+                  color: "#94a3b8",
+                },
+              }}
             >
-              Seleccionar archivo PDF
+              Seleccionar PDF
             </Button>
-          </Stack>
+
+            <Typography
+              variant="caption"
+              sx={{
+                fontFamily: FONT_FAMILY,
+                color: "#64748b",
+                fontSize: "0.75rem",
+                textAlign: "center",
+              }}
+            >
+              {helperText}
+            </Typography>
+          </Box>
         </Paper>
       ) : (
         <Paper
@@ -144,8 +239,8 @@ export default function PdfDropzoneField({
           sx={{
             p: 2,
             borderRadius: 2.5,
-            borderColor: error ? "#fca5a5" : "#93c5fd",
-            bgcolor: error ? "#fef2f2" : "#eff6ff",
+            borderColor: error ? "#fca5a5" : "#e2e8f0",
+            bgcolor: error ? "#fef2f2" : "#ffffff",
           }}
         >
           <Stack spacing={1.5}>
@@ -153,7 +248,7 @@ export default function PdfDropzoneField({
               direction="row"
               alignItems="center"
               justifyContent="space-between"
-              spacing={2}
+              spacing={1.5}
             >
               <Stack
                 direction="row"
@@ -161,33 +256,51 @@ export default function PdfDropzoneField({
                 spacing={1.5}
                 sx={{ minWidth: 0 }}
               >
-                <PictureAsPdfIcon
-                  sx={{ fontSize: 36, color: "#dc2626", flexShrink: 0 }}
-                />
+                <Box
+                  sx={{
+                    width: 40,
+                    height: 40,
+                    borderRadius: 2,
+                    bgcolor: error ? "#fee2e2" : "#eff6ff",
+                    color: error ? "#dc2626" : "#245CD6",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    flexShrink: 0,
+                  }}
+                >
+                  <PictureAsPdfOutlinedIcon fontSize="small" />
+                </Box>
                 <Box sx={{ minWidth: 0 }}>
                   <Typography
                     variant="body2"
-                    fontWeight={600}
-                    color="text.primary"
                     noWrap
                     title={file.name}
+                    sx={{
+                      fontFamily: FONT_FAMILY,
+                      fontWeight: 700,
+                      color: "#0f172a",
+                    }}
                   >
                     {file.name}
                   </Typography>
-                  <Typography variant="caption" color="text.secondary">
-                    {formatFileSize(file.size)} · Documento PDF validado
+                  <Typography
+                    variant="caption"
+                    sx={{ fontFamily: FONT_FAMILY, color: "#64748b" }}
+                  >
+                    {formatFileSize(file.size)} · PDF válido y listo para envío
                   </Typography>
                 </Box>
               </Stack>
 
               <IconButton
                 aria-label="Eliminar archivo PDF"
-                color="error"
                 size="small"
                 disabled={disabled}
                 onClick={() => onFileRemove?.()}
+                sx={{ color: "#64748b", "&:hover": { color: "#dc2626" } }}
               >
-                <CloseIcon />
+                <CloseRoundedIcon fontSize="small" />
               </IconButton>
             </Stack>
 
@@ -198,17 +311,28 @@ export default function PdfDropzoneField({
                   justifyContent="space-between"
                   sx={{ mb: 0.5 }}
                 >
-                  <Typography variant="caption" fontWeight={600} color="primary">
-                    Subiendo manuscrito a Supabase Storage...
+                  <Typography
+                    variant="caption"
+                    sx={{ fontFamily: FONT_FAMILY, fontWeight: 600, color: "#245CD6" }}
+                  >
+                    Subiendo manuscrito...
                   </Typography>
-                  <Typography variant="caption" fontWeight={700} color="primary">
+                  <Typography
+                    variant="caption"
+                    sx={{ fontFamily: FONT_FAMILY, fontWeight: 700, color: "#245CD6" }}
+                  >
                     {uploadProgress}%
                   </Typography>
                 </Stack>
                 <LinearProgress
                   variant="determinate"
                   value={uploadProgress}
-                  sx={{ height: 7, borderRadius: 4 }}
+                  sx={{
+                    height: 6,
+                    borderRadius: 4,
+                    bgcolor: "#e2e8f0",
+                    "& .MuiLinearProgress-bar": { bgcolor: "#245CD6" },
+                  }}
                 />
               </Box>
             )}
@@ -217,7 +341,7 @@ export default function PdfDropzoneField({
       )}
 
       {error && (
-        <Alert severity="error" sx={{ mt: 1, borderRadius: 2 }}>
+        <Alert severity="error" sx={{ mt: 1, fontFamily: FONT_FAMILY, borderRadius: 2 }}>
           {error}
         </Alert>
       )}

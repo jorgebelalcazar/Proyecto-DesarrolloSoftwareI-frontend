@@ -127,7 +127,7 @@ export default function Navbar() {
                   whiteSpace: "nowrap",
                 }}
               >
-                Sistema de Gestión
+                Nexo
               </Typography>
               <Typography
                 variant="caption"

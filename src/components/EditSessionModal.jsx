@@ -171,6 +171,7 @@ export default function EditSessionModal({
     <Dialog
       open={open}
       onClose={saving ? undefined : onClose}
+      disableScrollLock
       fullWidth
       maxWidth="sm"
       PaperProps={{
@@ -317,6 +318,7 @@ export default function EditSessionModal({
                 id="edit-session-day"
                 value={day}
                 label="Día de la conferencia"
+                MenuProps={{ disableScrollLock: true }}
                 onChange={(e) => {
                   setDay(e.target.value);
                   setFieldErrors((prev) => ({ ...prev, dia: undefined }));
@@ -355,6 +357,7 @@ export default function EditSessionModal({
                 id="edit-session-room"
                 value={roomId}
                 label="Sala"
+                MenuProps={{ disableScrollLock: true }}
                 onChange={(e) => {
                   setRoomId(e.target.value);
                   setFieldErrors((prev) => ({ ...prev, sala_id: undefined }));
@@ -397,6 +400,7 @@ export default function EditSessionModal({
                 id="edit-session-slot"
                 value={timeSlot}
                 label="Bloque horario"
+                MenuProps={{ disableScrollLock: true }}
                 onChange={(e) => {
                   setTimeSlot(e.target.value);
                   setFieldErrors((prev) => ({

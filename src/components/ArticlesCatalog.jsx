@@ -3,11 +3,11 @@ import SearchIcon from "@mui/icons-material/Search";
 import RestartAltIcon from "@mui/icons-material/RestartAlt";
 import PersonAddAlt1Icon from "@mui/icons-material/PersonAddAlt1";
 import GavelIcon from "@mui/icons-material/Gavel";
+import NavigateNextRoundedIcon from "@mui/icons-material/NavigateNextRounded";
 import {
   Alert,
   Box,
   Button,
-  Chip,
   CircularProgress,
   Container,
   InputAdornment,
@@ -29,7 +29,33 @@ import { ARTICLE_LINES, ARTICLE_STATES } from "../constants/articleFilters";
 import AssignEvaluatorsDialog from "./AssignEvaluatorsDialog";
 import ArticleStatusBadge from "./ArticleStatusBadge";
 
+const FONT_FAMILY = "'Inter', system-ui, -apple-system, sans-serif";
 const emptyFilters = { linea: "", estado: "", texto: "" };
+
+const labelSx = {
+  display: "block",
+  fontFamily: FONT_FAMILY,
+  fontWeight: 600,
+  color: "#1e293b",
+  mb: 0.65,
+  fontSize: "0.8rem",
+};
+
+const inputSx = {
+  "& .MuiOutlinedInput-root": {
+    fontFamily: FONT_FAMILY,
+    borderRadius: 2,
+    bgcolor: "#ffffff",
+    height: 40,
+    "& fieldset": { borderColor: "#cbd5e1" },
+    "&:hover fieldset": { borderColor: "#94a3b8" },
+    "&.Mui-focused fieldset": { borderColor: "#245CD6" },
+  },
+  "& input, & .MuiSelect-select": {
+    fontFamily: FONT_FAMILY,
+    fontSize: "0.9rem",
+  },
+};
 
 function filtersFromSearchParams(searchParams) {
   return {
@@ -54,10 +80,17 @@ function normalizeArticle(article) {
     article.autores ?? article.autor_responsable ?? article.autor ?? article.autor_nombre;
   const autorTexto = Array.isArray(rawAutor)
     ? rawAutor
-        .map((a) => (typeof a === "object" ? `${a.nombres || ""} ${a.apellidos || ""}`.trim() || a.nombre || a.correo : a))
+        .map((a) =>
+          typeof a === "object"
+            ? `${a.nombres || ""} ${a.apellidos || ""}`.trim() || a.nombre || a.correo
+            : a
+        )
         .join(", ")
     : rawAutor && typeof rawAutor === "object"
-      ? `${rawAutor.nombres || ""} ${rawAutor.apellidos || ""}`.trim() || rawAutor.nombre || rawAutor.correo || "Sin autor"
+      ? `${rawAutor.nombres || ""} ${rawAutor.apellidos || ""}`.trim() ||
+        rawAutor.nombre ||
+        rawAutor.correo ||
+        "Sin autor"
       : rawAutor || "Sin autor";
 
   return {
@@ -70,10 +103,6 @@ function normalizeArticle(article) {
   };
 }
 
-/**
- * Committee/admin article catalog. The fetcher can be swapped in tests or
- * previews; the real page uses Axios through articlesService.
- */
 export default function ArticlesCatalog({ fetchArticles, onViewVerdict }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const [draftFilters, setDraftFilters] = useState(() => filtersFromSearchParams(searchParams));
@@ -124,7 +153,7 @@ export default function ArticlesCatalog({ fetchArticles, onViewVerdict }) {
     }
 
     setSearchParams(
-      Object.fromEntries(Object.entries(cleanFilters).filter(([, value]) => value)),
+      Object.fromEntries(Object.entries(cleanFilters).filter(([, value]) => value))
     );
     search(cleanFilters);
   };
@@ -147,186 +176,415 @@ export default function ArticlesCatalog({ fetchArticles, onViewVerdict }) {
           evaluadores_asignados:
             respuestaBackend?.evaluadores || art.evaluadores_asignados,
         };
-      }),
+      })
     );
     setToastMsg("Terna de jurados asignada correctamente.");
   };
 
   return (
-    <Container maxWidth="lg" sx={{ py: { xs: 3, sm: 5 } }}>
-      <Stack spacing={2.5}>
-        <Box>
-          <Typography variant="h4" fontWeight={700} color="#1d3150">
+    <Box sx={{ bgcolor: "#f8fafc", minHeight: "calc(100dvh - 68px)", py: 4 }}>
+      <Container maxWidth="xl">
+        {/* Breadcrumb y encabezado */}
+        <Box sx={{ mb: 3 }}>
+          <Stack
+            direction="row"
+            spacing={0.5}
+            alignItems="center"
+            sx={{ mb: 0.75, color: "#64748b" }}
+          >
+            <Typography variant="caption" sx={{ fontFamily: FONT_FAMILY, fontWeight: 500 }}>
+              Administración
+            </Typography>
+            <NavigateNextRoundedIcon sx={{ fontSize: 15, color: "#94a3b8" }} />
+            <Typography
+              variant="caption"
+              sx={{ fontFamily: FONT_FAMILY, fontWeight: 600, color: "#0f172a" }}
+            >
+              Catálogo de artículos
+            </Typography>
+          </Stack>
+
+          <Typography
+            variant="h4"
+            component="h1"
+            sx={{
+              fontFamily: FONT_FAMILY,
+              fontWeight: 800,
+              color: "#0f172a",
+              fontSize: { xs: "1.6rem", md: "1.9rem" },
+              letterSpacing: "-0.02em",
+            }}
+          >
             Catálogo de artículos
           </Typography>
-          <Typography color="text.secondary" sx={{ mt: 0.75 }}>
-            Usa al menos dos filtros para consultar las recepciones del evento.
+          <Typography
+            variant="body2"
+            sx={{ fontFamily: FONT_FAMILY, color: "#64748b", mt: 0.5 }}
+          >
+            Usa al menos dos filtros para consultar las recepciones del evento y gestionar jurados.
           </Typography>
         </Box>
 
-        <Paper variant="outlined" sx={{ p: { xs: 2, sm: 3 }, borderRadius: 3 }}>
-          <Box component="form" onSubmit={submit} noValidate>
-            <Stack spacing={2}>
-              <Stack direction={{ xs: "column", md: "row" }} spacing={2}>
-                <TextField
-                  select
-                  fullWidth
-                  label="Línea temática"
-                  value={draftFilters.linea}
-                  onChange={(event) =>
-                    setDraftFilters((current) => ({ ...current, linea: event.target.value }))
-                  }
-                >
-                  <MenuItem value="">Todas las líneas</MenuItem>
-                  {ARTICLE_LINES.map((line) => (
-                    <MenuItem key={line} value={line}>
-                      {line}
-                    </MenuItem>
-                  ))}
-                </TextField>
-                <TextField
-                  select
-                  fullWidth
-                  label="Estado"
-                  value={draftFilters.estado}
-                  onChange={(event) =>
-                    setDraftFilters((current) => ({ ...current, estado: event.target.value }))
-                  }
-                >
-                  <MenuItem value="">Todos los estados</MenuItem>
-                  {ARTICLE_STATES.map((state) => (
-                    <MenuItem key={state} value={state}>
-                      {state}
-                    </MenuItem>
-                  ))}
-                </TextField>
-                <TextField
-                  fullWidth
-                  label="Autor o palabra clave"
-                  value={draftFilters.texto}
-                  onChange={(event) =>
-                    setDraftFilters((current) => ({ ...current, texto: event.target.value }))
-                  }
-                  slotProps={{
-                    input: {
-                    startAdornment: (
-                      <InputAdornment position="start">
-                        <SearchIcon />
-                      </InputAdornment>
-                    ),
-                  },
-                }}
-              />
-            </Stack>
-            <Stack
-                direction={{ xs: "column-reverse", sm: "row" }}
-                spacing={1.5}
-                sx={{ justifyContent: "flex-end" }}
+        <Stack spacing={2.5}>
+          {/* Tarjeta de filtros */}
+          <Paper
+            elevation={0}
+            sx={{
+              p: { xs: 2.5, sm: 3 },
+              borderRadius: 3,
+              border: "1px solid #e2e8f0",
+              bgcolor: "#ffffff",
+            }}
+          >
+            <Box component="form" onSubmit={submit} noValidate>
+              <Stack
+                direction={{ xs: "column", lg: "row" }}
+                spacing={2}
+                alignItems={{ xs: "stretch", lg: "flex-start" }}
               >
-                <Button
-                  type="button"
-                  onClick={reset}
-                  startIcon={<RestartAltIcon />}
-                  sx={{ textTransform: "none" }}
-                >
-                  Restablecer filtros
-                </Button>
-                <Button
-                  type="submit"
-                  variant="contained"
-                  startIcon={<SearchIcon />}
-                  sx={{ textTransform: "none" }}
-                >
-                  Aplicar filtros
-                </Button>
+                <Box sx={{ flex: 1.4 }}>
+                  <Typography variant="caption" sx={labelSx}>
+                    Autor o palabra clave
+                  </Typography>
+                  <TextField
+                    fullWidth
+                    size="small"
+                    placeholder="Buscar por título, autor o palabra clave"
+                    value={draftFilters.texto}
+                    onChange={(event) =>
+                      setDraftFilters((current) => ({ ...current, texto: event.target.value }))
+                    }
+                    sx={inputSx}
+                    slotProps={{
+                      input: {
+                        startAdornment: (
+                          <InputAdornment position="start">
+                            <SearchIcon fontSize="small" sx={{ color: "#94a3b8" }} />
+                          </InputAdornment>
+                        ),
+                      },
+                    }}
+                  />
+                </Box>
+
+                <Box sx={{ flex: 1 }}>
+                  <Typography variant="caption" sx={labelSx}>
+                    Línea temática
+                  </Typography>
+                  <TextField
+                    select
+                    fullWidth
+                    size="small"
+                    value={draftFilters.linea}
+                    onChange={(event) =>
+                      setDraftFilters((current) => ({ ...current, linea: event.target.value }))
+                    }
+                    sx={inputSx}
+                    slotProps={{
+                      select: { displayEmpty: true },
+                    }}
+                  >
+                    <MenuItem value="">Todas las líneas</MenuItem>
+                    {ARTICLE_LINES.map((line) => (
+                      <MenuItem key={line} value={line}>
+                        {line}
+                      </MenuItem>
+                    ))}
+                  </TextField>
+                </Box>
+
+                <Box sx={{ flex: 1 }}>
+                  <Typography variant="caption" sx={labelSx}>
+                    Estado
+                  </Typography>
+                  <TextField
+                    select
+                    fullWidth
+                    size="small"
+                    value={draftFilters.estado}
+                    onChange={(event) =>
+                      setDraftFilters((current) => ({ ...current, estado: event.target.value }))
+                    }
+                    sx={inputSx}
+                    slotProps={{
+                      select: { displayEmpty: true },
+                    }}
+                  >
+                    <MenuItem value="">Todos los estados</MenuItem>
+                    {ARTICLE_STATES.map((state) => (
+                      <MenuItem key={state} value={state}>
+                        {state}
+                      </MenuItem>
+                    ))}
+                  </TextField>
+                </Box>
+
+                <Box sx={{ flexShrink: 0 }}>
+                  <Typography
+                    variant="caption"
+                    aria-hidden="true"
+                    sx={{ ...labelSx, visibility: "hidden", display: { xs: "none", lg: "block" } }}
+                  >
+                    Acciones
+                  </Typography>
+                  <Stack
+                    direction="row"
+                    spacing={1.25}
+                    alignItems="center"
+                    sx={{ height: 40 }}
+                  >
+                    <Button
+                      type="button"
+                      variant="outlined"
+                      size="small"
+                      onClick={reset}
+                      startIcon={<RestartAltIcon sx={{ fontSize: "18px !important" }} />}
+                      sx={{
+                        fontFamily: FONT_FAMILY,
+                        textTransform: "none",
+                        fontWeight: 600,
+                        fontSize: "0.85rem",
+                        borderRadius: 2,
+                        color: "#475569",
+                        borderColor: "#cbd5e1",
+                        whiteSpace: "nowrap",
+                        height: 40,
+                        px: 2,
+                        "&:hover": {
+                          borderColor: "#94a3b8",
+                          bgcolor: "#f8fafc",
+                        },
+                      }}
+                    >
+                      Limpiar
+                    </Button>
+                    <Button
+                      type="submit"
+                      variant="contained"
+                      size="small"
+                      startIcon={<SearchIcon sx={{ fontSize: "18px !important" }} />}
+                      sx={{
+                        fontFamily: FONT_FAMILY,
+                        textTransform: "none",
+                        fontWeight: 600,
+                        fontSize: "0.85rem",
+                        borderRadius: 2,
+                        bgcolor: "#245CD6",
+                        boxShadow: "none",
+                        whiteSpace: "nowrap",
+                        height: 40,
+                        px: 2.25,
+                        "&:hover": {
+                          bgcolor: "#1d4ed8",
+                          boxShadow: "none",
+                        },
+                      }}
+                    >
+                      Aplicar filtros
+                    </Button>
+                  </Stack>
+                </Box>
               </Stack>
-            </Stack>
-          </Box>
-        </Paper>
+            </Box>
+          </Paper>
 
-        {error && <Alert severity="error">{error}</Alert>}
+          {error && (
+            <Alert severity="error" sx={{ fontFamily: FONT_FAMILY, borderRadius: 2 }}>
+              {error}
+            </Alert>
+          )}
 
-        {loading ? (
-          <Box sx={{ display: "grid", placeItems: "center", minHeight: 180 }}>
-            <CircularProgress aria-label="Consultando artículos" />
-          </Box>
-        ) : searched && !error ? (
-          <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 3 }}>
-            <Table aria-label="Resultados del catálogo de artículos">
-              <TableHead sx={{ bgcolor: "#eef2f7" }}>
-                <TableRow>
-                  <TableCell>
-                    <strong>Artículo</strong>
-                  </TableCell>
-                  <TableCell>
-                    <strong>Autor responsable</strong>
-                  </TableCell>
-                  <TableCell>
-                    <strong>Línea temática</strong>
-                  </TableCell>
-                  <TableCell>
-                    <strong>Estado</strong>
-                  </TableCell>
-                  <TableCell align="right">
-                    <strong>Acciones</strong>
-                  </TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {articles.length === 0 ? (
+          {loading ? (
+            <Paper
+              elevation={0}
+              sx={{
+                display: "grid",
+                placeItems: "center",
+                minHeight: 200,
+                borderRadius: 3,
+                border: "1px solid #e2e8f0",
+                bgcolor: "#ffffff",
+              }}
+            >
+              <CircularProgress
+                size={28}
+                sx={{ color: "#245CD6" }}
+                aria-label="Consultando artículos"
+              />
+            </Paper>
+          ) : searched && !error ? (
+            <TableContainer
+              component={Paper}
+              elevation={0}
+              sx={{ borderRadius: 3, border: "1px solid #e2e8f0", bgcolor: "#ffffff" }}
+            >
+              <Table aria-label="Resultados del catálogo de artículos">
+                <TableHead sx={{ bgcolor: "#f8fafc" }}>
                   <TableRow>
-                    <TableCell colSpan={5} align="center" sx={{ py: 4 }}>
-                      No hay artículos que coincidan con los filtros.
+                    <TableCell
+                      sx={{
+                        fontFamily: FONT_FAMILY,
+                        fontWeight: 700,
+                        fontSize: "0.75rem",
+                        color: "#64748b",
+                        textTransform: "uppercase",
+                        letterSpacing: "0.04em",
+                      }}
+                    >
+                      Artículo
+                    </TableCell>
+                    <TableCell
+                      sx={{
+                        fontFamily: FONT_FAMILY,
+                        fontWeight: 700,
+                        fontSize: "0.75rem",
+                        color: "#64748b",
+                        textTransform: "uppercase",
+                        letterSpacing: "0.04em",
+                      }}
+                    >
+                      Autor responsable
+                    </TableCell>
+                    <TableCell
+                      sx={{
+                        fontFamily: FONT_FAMILY,
+                        fontWeight: 700,
+                        fontSize: "0.75rem",
+                        color: "#64748b",
+                        textTransform: "uppercase",
+                        letterSpacing: "0.04em",
+                      }}
+                    >
+                      Línea temática
+                    </TableCell>
+                    <TableCell
+                      sx={{
+                        fontFamily: FONT_FAMILY,
+                        fontWeight: 700,
+                        fontSize: "0.75rem",
+                        color: "#64748b",
+                        textTransform: "uppercase",
+                        letterSpacing: "0.04em",
+                      }}
+                    >
+                      Estado
+                    </TableCell>
+                    <TableCell
+                      align="right"
+                      sx={{
+                        fontFamily: FONT_FAMILY,
+                        fontWeight: 700,
+                        fontSize: "0.75rem",
+                        color: "#64748b",
+                        textTransform: "uppercase",
+                        letterSpacing: "0.04em",
+                      }}
+                    >
+                      Acciones
                     </TableCell>
                   </TableRow>
-                ) : (
-                  articles.map((article) => {
-                    const esAsignable = ["POSTULADO", "EN_REVISION"].includes(article.estado);
-                    const hasVerdict = ["APROBADO", "RECHAZADO", "NO_SELECCIONADO"].includes(article.estado);
-                    return (
-                      <TableRow key={article.id} hover>
-                        <TableCell>{article.titulo}</TableCell>
-                        <TableCell>{article.autores}</TableCell>
-                        <TableCell>{article.linea}</TableCell>
-                        <TableCell>
-                          <ArticleStatusBadge article={article} />
-                        </TableCell>
-                        <TableCell align="right">
-                          <Button
-                            size="small"
-                            variant="outlined"
-                            startIcon={<PersonAddAlt1Icon />}
-                            disabled={!esAsignable}
-                            onClick={() => setArticuloSeleccionado(article)}
-                            sx={{ textTransform: "none" }}
+                </TableHead>
+                <TableBody>
+                  {articles.length === 0 ? (
+                    <TableRow>
+                      <TableCell
+                        colSpan={5}
+                        align="center"
+                        sx={{ py: 5, fontFamily: FONT_FAMILY, color: "#64748b" }}
+                      >
+                        No hay artículos que coincidan con los filtros.
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    articles.map((article) => {
+                      const esAsignable = ["POSTULADO", "EN_REVISION"].includes(article.estado);
+                      const hasVerdict = ["APROBADO", "RECHAZADO", "NO_SELECCIONADO"].includes(
+                        article.estado
+                      );
+                      return (
+                        <TableRow key={article.id} hover>
+                          <TableCell
+                            sx={{ fontFamily: FONT_FAMILY, fontWeight: 600, color: "#0f172a" }}
                           >
-                            {article.estado === "EN_REVISION"
-                              ? "Reasignar jurados"
-                              : "Asignar jurados"}
-                          </Button>
-                          {hasVerdict && onViewVerdict && (
+                            {article.titulo}
+                          </TableCell>
+                          <TableCell sx={{ fontFamily: FONT_FAMILY, color: "#475569" }}>
+                            {article.autores}
+                          </TableCell>
+                          <TableCell sx={{ fontFamily: FONT_FAMILY, color: "#475569" }}>
+                            {article.linea}
+                          </TableCell>
+                          <TableCell>
+                            <ArticleStatusBadge article={article} />
+                          </TableCell>
+                          <TableCell align="right">
                             <Button
                               size="small"
-                              variant="text"
-                              startIcon={<GavelIcon />}
-                              onClick={() => onViewVerdict(article)}
-                              sx={{ textTransform: "none", ml: 1 }}
+                              variant="outlined"
+                              startIcon={<PersonAddAlt1Icon />}
+                              disabled={!esAsignable}
+                              onClick={() => setArticuloSeleccionado(article)}
+                              sx={{
+                                fontFamily: FONT_FAMILY,
+                                textTransform: "none",
+                                fontWeight: 600,
+                                borderRadius: 2,
+                                color: "#245CD6",
+                                borderColor: "#bfdbfe",
+                              }}
                             >
-                              Ver dictamen
+                              {article.estado === "EN_REVISION"
+                                ? "Reasignar jurados"
+                                : "Asignar jurados"}
                             </Button>
-                          )}
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })
-                )}
-              </TableBody>
-            </Table>
-          </TableContainer>
-        ) : (
-          <Alert severity="info">Aún no se han aplicado filtros al catálogo.</Alert>
-        )}
-      </Stack>
+                            {hasVerdict && onViewVerdict && (
+                              <Button
+                                size="small"
+                                variant="text"
+                                startIcon={<GavelIcon />}
+                                onClick={() => onViewVerdict(article)}
+                                sx={{
+                                  fontFamily: FONT_FAMILY,
+                                  textTransform: "none",
+                                  fontWeight: 600,
+                                  ml: 1,
+                                  color: "#245CD6",
+                                }}
+                              >
+                                Ver dictamen
+                              </Button>
+                            )}
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })
+                  )}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          ) : (
+            <Alert
+              severity="info"
+              sx={{
+                fontFamily: FONT_FAMILY,
+                borderRadius: 2.5,
+                bgcolor: "#eff6ff",
+                border: "1px solid #dbeafe",
+                color: "#1e40af",
+              }}
+            >
+              Aún no se han aplicado filtros al catálogo.
+            </Alert>
+          )}
+        </Stack>
+
+        {/* Pie de página */}
+        <Box sx={{ mt: 5, pt: 2.5, borderTop: "1px solid #e2e8f0" }}>
+          <Typography variant="caption" sx={{ fontFamily: FONT_FAMILY, color: "#64748b" }}>
+            © 2026 nexo · Gestión académica conectada · Centro de ayuda · Privacidad · Contactar soporte
+          </Typography>
+        </Box>
+      </Container>
 
       <AssignEvaluatorsDialog
         open={Boolean(articuloSeleccionado)}
@@ -341,6 +599,6 @@ export default function ArticlesCatalog({ fetchArticles, onViewVerdict }) {
         onClose={() => setToastMsg("")}
         message={toastMsg}
       />
-    </Container>
+    </Box>
   );
 }
