@@ -125,6 +125,7 @@ export default function PresentationDetailModal({
     <Dialog
       open={open}
       onClose={onClose}
+      disableScrollLock
       fullWidth
       maxWidth="sm"
       fullScreen={isMobile}

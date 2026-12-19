@@ -13,8 +13,15 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
+import FactCheckOutlinedIcon from "@mui/icons-material/FactCheckOutlined";
+import AddRoundedIcon from "@mui/icons-material/AddRounded";
+import ArrowUpwardRoundedIcon from "@mui/icons-material/ArrowUpwardRounded";
+import ArrowDownwardRoundedIcon from "@mui/icons-material/ArrowDownwardRounded";
+import DeleteOutlineRoundedIcon from "@mui/icons-material/DeleteOutlineRounded";
 
 import { getConferenceRubric, saveConferenceRubric } from "../services/rubricService";
+
+const FONT_FAMILY = "'Inter', system-ui, -apple-system, sans-serif";
 
 const createEmptyCriterion = () => ({
   localKey: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
@@ -38,6 +45,35 @@ function extractApiError(err) {
   if (typeof firstField === "string") return firstField;
   return "Revisa los datos de los criterios antes de guardar.";
 }
+
+const labelSx = {
+  display: "block",
+  fontFamily: FONT_FAMILY,
+  fontWeight: 600,
+  color: "#1e293b",
+  mb: 0.5,
+  fontSize: "0.78rem",
+};
+
+const inputSx = {
+  "& .MuiOutlinedInput-root": {
+    fontFamily: FONT_FAMILY,
+    borderRadius: 2,
+    bgcolor: "#ffffff",
+    "& fieldset": { borderColor: "#cbd5e1" },
+    "&:hover fieldset": { borderColor: "#94a3b8" },
+    "&.Mui-focused fieldset": { borderColor: "#245CD6" },
+    "&.Mui-disabled": { bgcolor: "#f8fafc" },
+  },
+  "& input, & textarea": {
+    fontFamily: FONT_FAMILY,
+    fontSize: "0.88rem",
+  },
+  "& .MuiFormHelperText-root": {
+    fontFamily: FONT_FAMILY,
+    mx: 0.25,
+  },
+};
 
 export default function ConferenceRubricEditor({
   conferenciaId,
@@ -106,7 +142,6 @@ export default function ConferenceRubricEditor({
     let nextValue = rawValue;
 
     if (field === "puntaje_maximo") {
-      // Solo permite dígitos enteros y restringe el máximo a 100
       const digitsOnly = String(rawValue).replace(/\D/g, "");
       if (digitsOnly === "") {
         nextValue = "";
@@ -240,11 +275,10 @@ export default function ConferenceRubricEditor({
     <Paper
       elevation={0}
       sx={{
-        mt: 4,
-        p: { xs: 2.5, sm: 4 },
+        p: { xs: 2.5, sm: 3.5 },
         borderRadius: 3,
-        border: "1px solid",
-        borderColor: "divider",
+        border: "1px solid #e2e8f0",
+        bgcolor: "#ffffff",
       }}
     >
       <Stack
@@ -252,84 +286,130 @@ export default function ConferenceRubricEditor({
         justifyContent="space-between"
         alignItems={{ xs: "flex-start", sm: "center" }}
         spacing={1.5}
-        sx={{ mb: 1.5 }}
       >
-        <Box>
-          <Typography
-            variant="caption"
-            sx={{ color: "primary.main", fontWeight: 700, letterSpacing: 0.6 }}
+        <Stack direction="row" spacing={1.5} alignItems="center">
+          <Box
+            sx={{
+              width: 40,
+              height: 40,
+              borderRadius: 2,
+              bgcolor: "#eff6ff",
+              color: "#245CD6",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              flexShrink: 0,
+            }}
           >
-            HU-22.2 · RÚBRICA DE EVALUACIÓN
-          </Typography>
-          <Typography variant="h5" sx={{ fontWeight: 700, mt: 0.25 }}>
-            Criterios de arbitraje científico
-          </Typography>
-          <Typography variant="body2" color="text.secondary">
-            Define los criterios y puntajes máximos que aplicará el comité al evaluar
-            artículos{conferenciaNombre ? ` en ${conferenciaNombre}` : ""}.
-          </Typography>
-        </Box>
+            <FactCheckOutlinedIcon fontSize="small" />
+          </Box>
+          <Box>
+            <Typography
+              variant="h6"
+              sx={{
+                fontFamily: FONT_FAMILY,
+                fontWeight: 700,
+                color: "#0f172a",
+                fontSize: "1.1rem",
+                lineHeight: 1.25,
+              }}
+            >
+              Criterios de arbitraje científico
+            </Typography>
+            <Typography
+              variant="body2"
+              sx={{ fontFamily: FONT_FAMILY, color: "#64748b", fontSize: "0.85rem" }}
+            >
+              Puntajes máximos para evaluar artículos
+              {conferenciaNombre ? ` en ${conferenciaNombre}` : ""}.
+            </Typography>
+          </Box>
+        </Stack>
 
         <Chip
           label={`Puntaje total: ${totalScore} pts`}
-          color={totalScore === 100 ? "success" : totalScore > 0 ? "primary" : "default"}
-          variant={totalScore === 100 ? "filled" : "outlined"}
-          sx={{ fontWeight: 700, fontSize: "0.875rem", px: 1 }}
+          sx={{
+            fontFamily: FONT_FAMILY,
+            fontWeight: 700,
+            fontSize: "0.8rem",
+            bgcolor: totalScore === 100 ? "#dcfce7" : "#eff6ff",
+            color: totalScore === 100 ? "#166534" : "#245CD6",
+            border: "1px solid",
+            borderColor: totalScore === 100 ? "#bbf7d0" : "#dbeafe",
+          }}
         />
       </Stack>
 
-      <Divider sx={{ my: 2.5 }} />
+      <Divider sx={{ my: 2.25, borderColor: "#f1f5f9" }} />
 
       {isLocked && (
-        <Alert severity="warning" sx={{ mb: 2.5 }}>
+        <Alert
+          severity="warning"
+          sx={{ mb: 2.25, fontFamily: FONT_FAMILY, borderRadius: 2 }}
+        >
           La postulación de esta conferencia ya cerró. La rúbrica se encuentra bloqueada en
           modo lectura para garantizar equidad entre todas las evaluaciones.
         </Alert>
       )}
 
       {errorMsg && (
-        <Alert severity="error" sx={{ mb: 2.5 }}>
+        <Alert
+          severity="error"
+          sx={{ mb: 2.25, fontFamily: FONT_FAMILY, borderRadius: 2 }}
+        >
           {errorMsg}
         </Alert>
       )}
 
       {successMsg && (
-        <Alert severity="success" sx={{ mb: 2.5 }}>
+        <Alert
+          severity="success"
+          sx={{ mb: 2.25, fontFamily: FONT_FAMILY, borderRadius: 2 }}
+        >
           {successMsg}
         </Alert>
       )}
 
       {loading ? (
-        <Box sx={{ display: "flex", justifyContent: "center", py: 4 }}>
-          <CircularProgress size={30} />
+        <Box sx={{ display: "flex", justifyContent: "center", py: 5 }}>
+          <CircularProgress size={28} sx={{ color: "#245CD6" }} />
         </Box>
       ) : (
         <Box component="form" onSubmit={handleSubmit} noValidate>
-          <Stack spacing={2}>
+          <Stack spacing={1.75}>
             {criterios.map((criterio, index) => {
               const err = rowErrors[index] || {};
               return (
                 <Paper
                   key={criterio.localKey}
-                  variant="outlined"
+                  elevation={0}
                   sx={{
                     p: 2,
-                    borderRadius: 2,
-                    bgcolor: isLocked ? "action.hover" : "background.paper",
+                    borderRadius: 2.5,
+                    border: "1px solid #e2e8f0",
+                    bgcolor: isLocked ? "#f8fafc" : "#ffffff",
                   }}
                 >
                   <Stack
                     direction="row"
                     justifyContent="space-between"
                     alignItems="center"
-                    sx={{ mb: 1.5 }}
+                    sx={{ mb: 1.25 }}
                   >
-                    <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                    <Typography
+                      variant="subtitle2"
+                      sx={{
+                        fontFamily: FONT_FAMILY,
+                        fontWeight: 700,
+                        color: "#0f172a",
+                        fontSize: "0.85rem",
+                      }}
+                    >
                       Criterio #{index + 1}
                     </Typography>
 
                     {!isLocked && (
-                      <Stack direction="row" spacing={0.5}>
+                      <Stack direction="row" spacing={0.25}>
                         <Tooltip title="Subir orden">
                           <span>
                             <IconButton
@@ -338,7 +418,7 @@ export default function ConferenceRubricEditor({
                               onClick={() => handleMoveCriterion(index, -1)}
                               aria-label="Subir criterio"
                             >
-                              ↑
+                              <ArrowUpwardRoundedIcon fontSize="small" />
                             </IconButton>
                           </span>
                         </Tooltip>
@@ -350,7 +430,7 @@ export default function ConferenceRubricEditor({
                               onClick={() => handleMoveCriterion(index, 1)}
                               aria-label="Bajar criterio"
                             >
-                              ↓
+                              <ArrowDownwardRoundedIcon fontSize="small" />
                             </IconButton>
                           </span>
                         </Tooltip>
@@ -363,7 +443,7 @@ export default function ConferenceRubricEditor({
                               onClick={() => handleRemoveCriterion(index)}
                               aria-label="Eliminar criterio"
                             >
-                              ✕
+                              <DeleteOutlineRoundedIcon fontSize="small" />
                             </IconButton>
                           </span>
                         </Tooltip>
@@ -371,57 +451,71 @@ export default function ConferenceRubricEditor({
                     )}
                   </Stack>
 
-                  <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
-                    <TextField
-                      label="Nombre del criterio *"
-                      placeholder="Ej. Originalidad e innovación"
-                      value={criterio.nombre}
-                      disabled={isLocked || saving}
-                      error={Boolean(err.nombre)}
-                      helperText={err.nombre || ""}
-                      onChange={(e) => handleFieldChange(index, "nombre", e.target.value)}
-                      fullWidth
-                      size="small"
-                    />
+                  <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5}>
+                    <Box sx={{ flex: 1 }}>
+                      <Typography variant="caption" sx={labelSx}>
+                        Nombre del criterio *
+                      </Typography>
+                      <TextField
+                        placeholder="Ej. Originalidad e innovación"
+                        value={criterio.nombre}
+                        disabled={isLocked || saving}
+                        error={Boolean(err.nombre)}
+                        helperText={err.nombre || ""}
+                        onChange={(e) => handleFieldChange(index, "nombre", e.target.value)}
+                        fullWidth
+                        size="small"
+                        sx={inputSx}
+                      />
+                    </Box>
 
-                    <TextField
-                      label="Puntaje máximo *"
-                      placeholder="1 - 100"
-                      type="number"
-                      value={criterio.puntaje_maximo}
-                      disabled={isLocked || saving}
-                      error={Boolean(err.puntaje_maximo)}
-                      helperText={err.puntaje_maximo || "Rango: 1 a 100 pts"}
-                      onChange={(e) =>
-                        handleFieldChange(index, "puntaje_maximo", e.target.value)
-                      }
-                      onKeyDown={(e) => {
-                        if (["e", "E", "+", "-", ".", ","].includes(e.key)) {
-                          e.preventDefault();
+                    <Box sx={{ minWidth: { xs: "100%", sm: 160 }, maxWidth: { sm: 160 } }}>
+                      <Typography variant="caption" sx={labelSx}>
+                        Puntaje máximo *
+                      </Typography>
+                      <TextField
+                        placeholder="1 - 100"
+                        type="number"
+                        value={criterio.puntaje_maximo}
+                        disabled={isLocked || saving}
+                        error={Boolean(err.puntaje_maximo)}
+                        helperText={err.puntaje_maximo || "Rango: 1 a 100 pts"}
+                        onChange={(e) =>
+                          handleFieldChange(index, "puntaje_maximo", e.target.value)
                         }
-                      }}
-                      slotProps={{
-                        htmlInput: { min: 1, max: 100, step: 1, inputMode: "numeric" },
-                      }}
-                      sx={{ minWidth: { xs: "100%", sm: 190 }, maxWidth: { sm: 190 } }}
-                      size="small"
-                    />
+                        onKeyDown={(e) => {
+                          if (["e", "E", "+", "-", ".", ","].includes(e.key)) {
+                            e.preventDefault();
+                          }
+                        }}
+                        slotProps={{
+                          htmlInput: { min: 1, max: 100, step: 1, inputMode: "numeric" },
+                        }}
+                        fullWidth
+                        size="small"
+                        sx={inputSx}
+                      />
+                    </Box>
                   </Stack>
 
-                  <TextField
-                    label="Descripción / guía para el jurado (opcional)"
-                    placeholder="Describe qué aspectos debe valorar el evaluador en este criterio"
-                    value={criterio.descripcion}
-                    disabled={isLocked || saving}
-                    onChange={(e) =>
-                      handleFieldChange(index, "descripcion", e.target.value)
-                    }
-                    fullWidth
-                    multiline
-                    minRows={2}
-                    size="small"
-                    sx={{ mt: 1.5 }}
-                  />
+                  <Box sx={{ mt: 1.25 }}>
+                    <Typography variant="caption" sx={labelSx}>
+                      Descripción / guía para el jurado (opcional)
+                    </Typography>
+                    <TextField
+                      placeholder="Describe qué aspectos debe valorar el evaluador en este criterio"
+                      value={criterio.descripcion}
+                      disabled={isLocked || saving}
+                      onChange={(e) =>
+                        handleFieldChange(index, "descripcion", e.target.value)
+                      }
+                      fullWidth
+                      multiline
+                      minRows={2}
+                      size="small"
+                      sx={inputSx}
+                    />
+                  </Box>
                 </Paper>
               );
             })}
@@ -432,25 +526,53 @@ export default function ConferenceRubricEditor({
               direction={{ xs: "column", sm: "row" }}
               justifyContent="space-between"
               alignItems={{ xs: "stretch", sm: "center" }}
-              spacing={2}
-              sx={{ mt: 3 }}
+              spacing={1.5}
+              sx={{ mt: 2.5 }}
             >
               <Button
                 type="button"
                 variant="outlined"
+                startIcon={<AddRoundedIcon />}
                 onClick={handleAddCriterion}
                 disabled={saving}
+                sx={{
+                  fontFamily: FONT_FAMILY,
+                  textTransform: "none",
+                  fontWeight: 600,
+                  borderRadius: 2,
+                  color: "#245CD6",
+                  borderColor: "#bfdbfe",
+                  "&:hover": {
+                    borderColor: "#245CD6",
+                    bgcolor: "#eff6ff",
+                  },
+                }}
               >
-                + Agregar criterio
+                Agregar criterio
               </Button>
 
               <Button
                 type="submit"
                 variant="contained"
-                size="large"
                 disabled={saving}
+                startIcon={saving ? <CircularProgress size={16} color="inherit" /> : null}
+                sx={{
+                  fontFamily: FONT_FAMILY,
+                  textTransform: "none",
+                  fontWeight: 600,
+                  fontSize: "0.9rem",
+                  borderRadius: 2,
+                  px: 3,
+                  py: 1.05,
+                  bgcolor: "#245CD6",
+                  boxShadow: "none",
+                  "&:hover": {
+                    bgcolor: "#1d4ed8",
+                    boxShadow: "none",
+                  },
+                }}
               >
-                {saving ? "Guardando rúbrica..." : "Guardar rúbrica"}
+                {saving ? "Guardando..." : "Guardar rúbrica"}
               </Button>
             </Stack>
           )}

@@ -30,13 +30,13 @@ import {
 } from "@mui/material";
 import {
   Add as AddIcon,
-  ArrowBack as ArrowBackIcon,
   Delete as DeleteOutlineIcon,
   MeetingRoom as MeetingRoomIcon,
   Public as PublicIcon,
   Save as SaveIcon,
   Schedule as ScheduleIcon,
 } from "@mui/icons-material";
+import NavigateNextRoundedIcon from "@mui/icons-material/NavigateNextRounded";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import { TimePicker } from "@mui/x-date-pickers/TimePicker";
@@ -58,6 +58,37 @@ import {
   weeklyScheduleSchema,
 } from "../schemas/scheduleConfigSchema";
 
+const FONT_FAMILY = "'Inter', system-ui, -apple-system, sans-serif";
+
+const inputSx = {
+  "& .MuiOutlinedInput-root": {
+    fontFamily: FONT_FAMILY,
+    borderRadius: 2,
+    bgcolor: "#ffffff",
+    "& fieldset": { borderColor: "#cbd5e1" },
+    "&:hover fieldset": { borderColor: "#94a3b8" },
+    "&.Mui-focused fieldset": { borderColor: "#245CD6" },
+  },
+  "& input, & .MuiSelect-select": {
+    fontFamily: FONT_FAMILY,
+    fontSize: "0.88rem",
+  },
+};
+
+const primaryBtnSx = {
+  fontFamily: FONT_FAMILY,
+  textTransform: "none",
+  fontWeight: 600,
+  fontSize: "0.85rem",
+  borderRadius: 2,
+  bgcolor: "#245CD6",
+  boxShadow: "none",
+  whiteSpace: "nowrap",
+  height: 40,
+  px: 2.25,
+  "&:hover": { bgcolor: "#1d4ed8", boxShadow: "none" },
+};
+
 function calculateSlotCount(startStr, endStr, durationMin) {
   const startMin = timeStringToMinutes(startStr);
   const endMin = timeStringToMinutes(endStr);
@@ -67,8 +98,7 @@ function calculateSlotCount(startStr, endStr, durationMin) {
   return Math.floor(diffMinutes / Number(durationMin));
 }
 
-export default function RoomsAndScheduleAdmin({ onBack }) {
-  // Estado de Salas
+export default function RoomsAndScheduleAdmin() {
   const [rooms, setRooms] = useState([
     { id: 1, nombre: "Auditorio Principal", capacidad: 120, ubicacion: "Bloque A - Piso 1", activa: true },
     { id: 2, nombre: "Sala B - Ingeniería", capacidad: 45, ubicacion: "Bloque B - Piso 2", activa: true },
@@ -76,7 +106,6 @@ export default function RoomsAndScheduleAdmin({ onBack }) {
   const [newRoom, setNewRoom] = useState({ nombre: "", capacidad: 40, ubicacion: "" });
   const [roomError, setRoomError] = useState("");
 
-  // Estado de Jornadas Lunes a Viernes
   const [schedule, setSchedule] = useState(DIAS_SEMANA_BASE);
   const [savingSchedule, setSavingSchedule] = useState(false);
   const [scheduleError, setScheduleError] = useState("");
@@ -110,7 +139,6 @@ export default function RoomsAndScheduleAdmin({ onBack }) {
     };
   }, []);
 
-  // Validación Zod para alta de sala
   const handleAddRoom = async (event) => {
     event.preventDefault();
     setRoomError("");
@@ -182,7 +210,6 @@ export default function RoomsAndScheduleAdmin({ onBack }) {
     );
   };
 
-  // Validación reactiva en cliente con Zod
   const zodScheduleValidation = useMemo(() => {
     const result = weeklyScheduleSchema.safeParse(schedule);
     const errorsByDay = {};
@@ -237,7 +264,7 @@ export default function RoomsAndScheduleAdmin({ onBack }) {
       await saveWeeklySchedule(payloadColombia).catch(() => null);
       const formattedDisplay = dayjs()
         .tz(COLOMBIA_TIMEZONE)
-        .format("DD/MM/YYYY HH:mm:ss [COT (UTC-5)]");
+        .format("DD/MM/YYYY HH:mm:ss [COT]");
       setLastSavedColombiaStamp(formattedDisplay);
       setToastMessage(
         `Jornada semanal guardada en hora Colombia (${formattedDisplay}).`
@@ -251,389 +278,521 @@ export default function RoomsAndScheduleAdmin({ onBack }) {
 
   return (
     <LocalizationProvider dateAdapter={AdapterDayjs} adapterLocale="es">
-      <Container maxWidth="lg" sx={{ mt: 4, mb: 6 }}>
-        <Stack spacing={3}>
-          {/* Encabezado */}
-          <Stack
-            direction={{ xs: "column", md: "row" }}
-            justifyContent="space-between"
-            alignItems={{ xs: "flex-start", md: "flex-end" }}
-            spacing={2}
-          >
-            <Box>
-              {onBack && (
-                <Button
-                  variant="text"
-                  size="small"
-                  startIcon={<ArrowBackIcon />}
-                  onClick={onBack}
-                  sx={{ textTransform: "none", mb: 0.5, ml: -1 }}
+      <Box sx={{ bgcolor: "#f8fafc", minHeight: "calc(100dvh - 68px)", py: 4 }}>
+        <Container maxWidth="xl">
+          <Stack spacing={3}>
+            {/* Breadcrumb y encabezado */}
+            <Stack
+              direction={{ xs: "column", md: "row" }}
+              justifyContent="space-between"
+              alignItems={{ xs: "flex-start", md: "flex-end" }}
+              spacing={2}
+              sx={{ width: "100%" }}
+            >
+              <Box sx={{ flex: 1 }}>
+                <Stack
+                  direction="row"
+                  spacing={0.5}
+                  alignItems="center"
+                  sx={{ mb: 0.75, color: "#64748b" }}
                 >
-                  Volver al panel principal
-                </Button>
-              )}
-              <Typography
-                variant="overline"
-                sx={{ color: "#2859d8", fontWeight: 700, letterSpacing: 1 }}
-              >
-                Configuración del Evento
-              </Typography>
-              <Typography variant="h4" fontWeight={700} color="#1d3150">
-                Gestión de Salas y Franjas Horarias
-              </Typography>
-              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-                Administra las salas disponibles y define el horario de jornada de lunes a viernes para la programación de ponencias.
-              </Typography>
-            </Box>
+                  <Typography variant="caption" sx={{ fontFamily: FONT_FAMILY, fontWeight: 500 }}>
+                    Administración
+                  </Typography>
+                  <NavigateNextRoundedIcon sx={{ fontSize: 15, color: "#94a3b8" }} />
+                  <Typography
+                    variant="caption"
+                    sx={{ fontFamily: FONT_FAMILY, fontWeight: 600, color: "#0f172a" }}
+                  >
+                    Salas y franjas
+                  </Typography>
+                </Stack>
 
-            <Chip
-              icon={<PublicIcon />}
-              label="Zona horaria oficial: Colombia (America/Bogota · UTC-5)"
-              color="primary"
-              variant="outlined"
-              sx={{ fontWeight: 600 }}
-            />
-          </Stack>
+                <Typography
+                  variant="h4"
+                  component="h1"
+                  sx={{
+                    fontFamily: FONT_FAMILY,
+                    fontWeight: 800,
+                    color: "#0f172a",
+                    fontSize: { xs: "1.6rem", md: "1.9rem" },
+                    letterSpacing: "-0.02em",
+                  }}
+                >
+                  Salas y franjas horarias
+                </Typography>
+                <Typography
+                  variant="body2"
+                  sx={{ fontFamily: FONT_FAMILY, color: "#64748b", mt: 0.5 }}
+                >
+                  Administra las salas disponibles y define el horario de jornada de lunes a viernes para la programación de ponencias.
+                </Typography>
+              </Box>
 
-          <Grid container spacing={3} alignItems="flex-start">
-            {/* BLOQUE 1: GESTIÓN DE SALAS */}
-            <Grid size={{ xs: 12, lg: 5 }}>
-              <Card elevation={1} sx={{ borderRadius: 3, border: "1px solid #e2e8f0" }}>
-                <CardContent sx={{ p: 3 }}>
-                  <Stack spacing={2.5}>
-                    <Stack direction="row" spacing={1} alignItems="center">
-                      <MeetingRoomIcon color="primary" />
-                      <Typography variant="h6" fontWeight={700}>
-                        Salas del Evento
-                      </Typography>
-                      <Chip
-                        label={`${rooms.length} registradas`}
-                        size="small"
-                        color="primary"
-                        variant="outlined"
-                      />
-                    </Stack>
+              <Chip
+                icon={<PublicIcon sx={{ fontSize: "16px !important" }} />}
+                label="Zona horaria: Colombia (UTC-5)"
+                sx={{
+                  fontFamily: FONT_FAMILY,
+                  fontWeight: 600,
+                  fontSize: "0.78rem",
+                  bgcolor: "#eff6ff",
+                  color: "#245CD6",
+                  border: "1px solid #dbeafe",
+                  flexShrink: 0,
+                  ml: { md: "auto" },
+                }}
+              />
+            </Stack>
 
-                    <Box component="form" onSubmit={handleAddRoom} noValidate>
-                      <Stack spacing={1.5}>
-                        <TextField
-                          size="small"
-                          label="Nombre de la sala"
-                          placeholder="Ej. Auditorio Central / Sala Virtual 1"
-                          value={newRoom.nombre}
-                          onChange={(e) =>
-                            setNewRoom((prev) => ({ ...prev, nombre: e.target.value }))
-                          }
-                          fullWidth
-                        />
-                        <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5}>
-                          <TextField
-                            size="small"
-                            type="number"
-                            label="Capacidad"
-                            value={newRoom.capacidad}
-                            onChange={(e) =>
-                              setNewRoom((prev) => ({ ...prev, capacidad: e.target.value }))
-                            }
-                            sx={{ width: { xs: "100%", sm: 130 } }}
-                            inputProps={{ min: 1 }}
-                          />
-                          <TextField
-                            size="small"
-                            label="Ubicación o enlace"
-                            placeholder="Bloque / Enlace Meet"
-                            value={newRoom.ubicacion}
-                            onChange={(e) =>
-                              setNewRoom((prev) => ({ ...prev, ubicacion: e.target.value }))
-                            }
-                            fullWidth
-                          />
-                        </Stack>
-
-                        {roomError && <Alert severity="error">{roomError}</Alert>}
-
-                        <Button
-                          type="submit"
-                          variant="contained"
-                          startIcon={<AddIcon />}
+            <Grid container spacing={3} alignItems="flex-start">
+              {/* BLOQUE 1: GESTIÓN DE SALAS */}
+              <Grid size={{ xs: 12, lg: 4 }}>
+                <Card
+                  elevation={0}
+                  sx={{
+                    borderRadius: 3,
+                    border: "1px solid #e2e8f0",
+                    bgcolor: "#ffffff",
+                  }}
+                >
+                  <CardContent sx={{ p: 3 }}>
+                    <Stack spacing={2.5}>
+                      <Stack direction="row" spacing={1.25} alignItems="center">
+                        <Box
                           sx={{
-                            textTransform: "none",
+                            width: 36,
+                            height: 36,
                             borderRadius: 2,
-                            bgcolor: "#2859d8",
-                            alignSelf: "flex-start",
+                            bgcolor: "#eff6ff",
+                            color: "#245CD6",
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            flexShrink: 0,
                           }}
                         >
-                          Agregar sala
-                        </Button>
+                          <MeetingRoomIcon fontSize="small" />
+                        </Box>
+                        <Typography
+                          variant="h6"
+                          sx={{ fontFamily: FONT_FAMILY, fontWeight: 700, color: "#0f172a", fontSize: "1.05rem" }}
+                        >
+                          Salas del evento
+                        </Typography>
+                        <Chip
+                          label={`${rooms.length}`}
+                          size="small"
+                          sx={{
+                            fontFamily: FONT_FAMILY,
+                            fontWeight: 700,
+                            bgcolor: "#eff6ff",
+                            color: "#245CD6",
+                          }}
+                        />
                       </Stack>
-                    </Box>
 
-                    <Divider />
+                      <Box component="form" onSubmit={handleAddRoom} noValidate>
+                        <Stack spacing={1.5}>
+                          <TextField
+                            size="small"
+                            label="Nombre de la sala"
+                            placeholder="Ej. Auditorio Central / Sala Virtual 1"
+                            value={newRoom.nombre}
+                            onChange={(e) =>
+                              setNewRoom((prev) => ({ ...prev, nombre: e.target.value }))
+                            }
+                            fullWidth
+                            sx={inputSx}
+                          />
+                          <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5}>
+                            <TextField
+                              size="small"
+                              type="number"
+                              label="Capacidad"
+                              value={newRoom.capacidad}
+                              onChange={(e) =>
+                                setNewRoom((prev) => ({ ...prev, capacidad: e.target.value }))
+                              }
+                              sx={{ width: { xs: "100%", sm: 120 }, flexShrink: 0, ...inputSx }}
+                              slotProps={{ htmlInput: { min: 1 } }}
+                            />
+                            <TextField
+                              size="small"
+                              label="Ubicación o enlace"
+                              placeholder="Bloque / Enlace Meet"
+                              value={newRoom.ubicacion}
+                              onChange={(e) =>
+                                setNewRoom((prev) => ({ ...prev, ubicacion: e.target.value }))
+                              }
+                              fullWidth
+                              sx={inputSx}
+                            />
+                          </Stack>
 
-                    <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2 }}>
-                      <Table size="small" aria-label="Tabla de salas registradas">
-                        <TableHead sx={{ bgcolor: "#f8fafc" }}>
-                          <TableRow>
-                            <TableCell sx={{ fontWeight: 700 }}>Sala</TableCell>
-                            <TableCell align="center" sx={{ fontWeight: 700 }}>
-                              Cap.
-                            </TableCell>
-                            <TableCell align="right" sx={{ fontWeight: 700 }}>
-                              Acción
-                            </TableCell>
-                          </TableRow>
-                        </TableHead>
-                        <TableBody>
-                          {rooms.length === 0 ? (
+                          {roomError && (
+                            <Alert severity="error" sx={{ fontFamily: FONT_FAMILY, borderRadius: 2 }}>
+                              {roomError}
+                            </Alert>
+                          )}
+
+                          <Box sx={{ display: "flex", justifyContent: "flex-end", width: "100%" }}>
+                            <Button
+                              type="submit"
+                              variant="contained"
+                              size="small"
+                              startIcon={<AddIcon sx={{ fontSize: "18px !important" }} />}
+                              sx={primaryBtnSx}
+                            >
+                              Agregar sala
+                            </Button>
+                          </Box>
+                        </Stack>
+                      </Box>
+
+                      <Divider sx={{ borderColor: "#f1f5f9" }} />
+
+                      <TableContainer
+                        component={Paper}
+                        elevation={0}
+                        sx={{ borderRadius: 2, border: "1px solid #e2e8f0" }}
+                      >
+                        <Table size="small" aria-label="Tabla de salas registradas">
+                          <TableHead sx={{ bgcolor: "#f8fafc" }}>
                             <TableRow>
-                              <TableCell colSpan={3} align="center" sx={{ py: 3 }}>
-                                No hay salas configuradas.
+                              <TableCell sx={{ fontFamily: FONT_FAMILY, fontWeight: 700, fontSize: "0.72rem", color: "#64748b", textTransform: "uppercase" }}>
+                                Sala
+                              </TableCell>
+                              <TableCell align="center" sx={{ fontFamily: FONT_FAMILY, fontWeight: 700, fontSize: "0.72rem", color: "#64748b", textTransform: "uppercase" }}>
+                                Cap.
+                              </TableCell>
+                              <TableCell align="right" sx={{ fontFamily: FONT_FAMILY, fontWeight: 700, fontSize: "0.72rem", color: "#64748b", textTransform: "uppercase" }}>
+                                Acción
                               </TableCell>
                             </TableRow>
-                          ) : (
-                            rooms.map((room) => (
-                              <TableRow key={room.id} hover>
-                                <TableCell>
-                                  <Typography variant="body2" fontWeight={600}>
-                                    {room.nombre}
-                                  </Typography>
-                                  <Typography variant="caption" color="text.secondary">
-                                    {room.ubicacion}
-                                  </Typography>
-                                </TableCell>
-                                <TableCell align="center">
-                                  <Chip label={room.capacidad} size="small" variant="outlined" />
-                                </TableCell>
-                                <TableCell align="right">
-                                  <Tooltip title="Eliminar sala">
-                                    <IconButton
-                                      size="small"
-                                      color="error"
-                                      aria-label={`Eliminar ${room.nombre}`}
-                                      onClick={() => handleDeleteRoom(room)}
-                                    >
-                                      <DeleteOutlineIcon fontSize="small" />
-                                    </IconButton>
-                                  </Tooltip>
+                          </TableHead>
+                          <TableBody>
+                            {rooms.length === 0 ? (
+                              <TableRow>
+                                <TableCell colSpan={3} align="center" sx={{ py: 3, fontFamily: FONT_FAMILY, color: "#64748b" }}>
+                                  No hay salas configuradas.
                                 </TableCell>
                               </TableRow>
-                            ))
-                          )}
-                        </TableBody>
-                      </Table>
-                    </TableContainer>
-                  </Stack>
-                </CardContent>
-              </Card>
-            </Grid>
-
-            {/* BLOQUE 2: HORARIO DE JORNADA LUNES A VIERNES */}
-            <Grid size={{ xs: 12, lg: 7 }}>
-              <Card elevation={1} sx={{ borderRadius: 3, border: "1px solid #e2e8f0" }}>
-                <CardContent sx={{ p: 3 }}>
-                  <Stack spacing={2.5}>
-                    <Stack
-                      direction={{ xs: "column", sm: "row" }}
-                      justifyContent="space-between"
-                      alignItems={{ xs: "flex-start", sm: "center" }}
-                      spacing={1}
-                    >
-                      <Stack direction="row" spacing={1} alignItems="center">
-                        <ScheduleIcon color="primary" />
-                        <Typography variant="h6" fontWeight={700}>
-                          Jornada Semanal (Lunes a Viernes)
-                        </Typography>
-                      </Stack>
-                      <Chip
-                        label={`Capacidad total: ${totalWeeklySlots} franjas`}
-                        color="info"
-                        size="small"
-                        sx={{ fontWeight: 600 }}
-                      />
+                            ) : (
+                              rooms.map((room) => (
+                                <TableRow key={room.id} hover>
+                                  <TableCell>
+                                    <Typography variant="body2" sx={{ fontFamily: FONT_FAMILY, fontWeight: 600, color: "#0f172a" }}>
+                                      {room.nombre}
+                                    </Typography>
+                                    <Typography variant="caption" sx={{ fontFamily: FONT_FAMILY, color: "#64748b" }}>
+                                      {room.ubicacion}
+                                    </Typography>
+                                  </TableCell>
+                                  <TableCell align="center">
+                                    <Chip label={room.capacidad} size="small" variant="outlined" />
+                                  </TableCell>
+                                  <TableCell align="right">
+                                    <Tooltip title="Eliminar sala">
+                                      <IconButton
+                                        size="small"
+                                        color="error"
+                                        aria-label={`Eliminar ${room.nombre}`}
+                                        onClick={() => handleDeleteRoom(room)}
+                                      >
+                                        <DeleteOutlineIcon fontSize="small" />
+                                      </IconButton>
+                                    </Tooltip>
+                                  </TableCell>
+                                </TableRow>
+                              ))
+                            )}
+                          </TableBody>
+                        </Table>
+                      </TableContainer>
                     </Stack>
+                  </CardContent>
+                </Card>
+              </Grid>
 
-                    {(scheduleError || zodScheduleValidation.globalError) && (
-                      <Alert severity="error">
-                        {scheduleError || zodScheduleValidation.globalError}
-                      </Alert>
-                    )}
+              {/* BLOQUE 2: HORARIO DE JORNADA LUNES A VIERNES */}
+              <Grid size={{ xs: 12, lg: 8 }}>
+                <Card
+                  elevation={0}
+                  sx={{
+                    borderRadius: 3,
+                    border: "1px solid #e2e8f0",
+                    bgcolor: "#ffffff",
+                  }}
+                >
+                  <CardContent sx={{ p: 3 }}>
+                    <Stack spacing={2.5}>
+                      <Stack
+                        direction={{ xs: "column", sm: "row" }}
+                        justifyContent="space-between"
+                        alignItems={{ xs: "flex-start", sm: "center" }}
+                        spacing={1}
+                      >
+                        <Stack direction="row" spacing={1.25} alignItems="center">
+                          <Box
+                            sx={{
+                              width: 36,
+                              height: 36,
+                              borderRadius: 2,
+                              bgcolor: "#eff6ff",
+                              color: "#245CD6",
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                              flexShrink: 0,
+                            }}
+                          >
+                            <ScheduleIcon fontSize="small" />
+                          </Box>
+                          <Typography
+                            variant="h6"
+                            sx={{ fontFamily: FONT_FAMILY, fontWeight: 700, color: "#0f172a", fontSize: "1.05rem" }}
+                          >
+                            Jornada semanal (Lunes a Viernes)
+                          </Typography>
+                        </Stack>
+                        <Chip
+                          label={`Capacidad total: ${totalWeeklySlots} franjas`}
+                          sx={{
+                            fontFamily: FONT_FAMILY,
+                            fontWeight: 700,
+                            fontSize: "0.78rem",
+                            bgcolor: "#eff6ff",
+                            color: "#245CD6",
+                            border: "1px solid #dbeafe",
+                          }}
+                        />
+                      </Stack>
 
-                    <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2 }}>
-                      <Table size="small" aria-label="Configuración de jornada lunes a viernes">
-                        <TableHead sx={{ bgcolor: "#f8fafc" }}>
-                          <TableRow>
-                            <TableCell sx={{ fontWeight: 700 }}>Día</TableCell>
-                            <TableCell sx={{ fontWeight: 700 }}>Hora inicio (COT)</TableCell>
-                            <TableCell sx={{ fontWeight: 700 }}>Hora fin (COT)</TableCell>
-                            <TableCell sx={{ fontWeight: 700 }}>Duración</TableCell>
-                            <TableCell align="center" sx={{ fontWeight: 700 }}>
-                              Franjas
-                            </TableCell>
-                          </TableRow>
-                        </TableHead>
-                        <TableBody>
-                          {schedule.map((day) => {
-                            const dayError = zodScheduleValidation.errorsByDay[day.dia];
-                            const slots =
-                              day.activo && !dayError
-                                ? calculateSlotCount(
-                                    day.hora_inicio,
-                                    day.hora_fin,
-                                    day.duracion_bloque
-                                  )
-                                : 0;
+                      {(scheduleError || zodScheduleValidation.globalError) && (
+                        <Alert severity="error" sx={{ fontFamily: FONT_FAMILY, borderRadius: 2 }}>
+                          {scheduleError || zodScheduleValidation.globalError}
+                        </Alert>
+                      )}
 
-                            return (
-                              <TableRow
-                                key={day.dia}
-                                sx={{
-                                  bgcolor: day.activo ? "inherit" : "#f8fafc",
-                                  opacity: day.activo ? 1 : 0.65,
-                                }}
-                              >
-                                <TableCell sx={{ minWidth: 140 }}>
-                                  <Stack direction="row" alignItems="center" spacing={0.5}>
-                                    <Switch
-                                      size="small"
-                                      checked={day.activo}
-                                      onChange={() => handleToggleDay(day.dia)}
-                                      inputProps={{ "aria-label": `Habilitar ${day.label}` }}
+                      <TableContainer
+                        component={Paper}
+                        elevation={0}
+                        sx={{ borderRadius: 2, border: "1px solid #e2e8f0" }}
+                      >
+                        <Table size="small" aria-label="Configuración de jornada lunes a viernes">
+                          <TableHead sx={{ bgcolor: "#f8fafc" }}>
+                            <TableRow>
+                              <TableCell sx={{ fontFamily: FONT_FAMILY, fontWeight: 700, fontSize: "0.72rem", color: "#64748b", textTransform: "uppercase" }}>
+                                Día
+                              </TableCell>
+                              <TableCell sx={{ fontFamily: FONT_FAMILY, fontWeight: 700, fontSize: "0.72rem", color: "#64748b", textTransform: "uppercase" }}>
+                                Hora inicio (COT)
+                              </TableCell>
+                              <TableCell sx={{ fontFamily: FONT_FAMILY, fontWeight: 700, fontSize: "0.72rem", color: "#64748b", textTransform: "uppercase" }}>
+                                Hora fin (COT)
+                              </TableCell>
+                              <TableCell sx={{ fontFamily: FONT_FAMILY, fontWeight: 700, fontSize: "0.72rem", color: "#64748b", textTransform: "uppercase" }}>
+                                Duración
+                              </TableCell>
+                              <TableCell align="center" sx={{ fontFamily: FONT_FAMILY, fontWeight: 700, fontSize: "0.72rem", color: "#64748b", textTransform: "uppercase" }}>
+                                Franjas
+                              </TableCell>
+                            </TableRow>
+                          </TableHead>
+                          <TableBody>
+                            {schedule.map((day) => {
+                              const dayError = zodScheduleValidation.errorsByDay[day.dia];
+                              const slots =
+                                day.activo && !dayError
+                                  ? calculateSlotCount(
+                                      day.hora_inicio,
+                                      day.hora_fin,
+                                      day.duracion_bloque
+                                    )
+                                  : 0;
+
+                              return (
+                                <TableRow
+                                  key={day.dia}
+                                  sx={{
+                                    bgcolor: day.activo ? "inherit" : "#f8fafc",
+                                    opacity: day.activo ? 1 : 0.65,
+                                  }}
+                                >
+                                  <TableCell sx={{ minWidth: 130 }}>
+                                    <Stack direction="row" alignItems="center" spacing={0.5}>
+                                      <Switch
+                                        size="small"
+                                        checked={day.activo}
+                                        onChange={() => handleToggleDay(day.dia)}
+                                        inputProps={{ "aria-label": `Habilitar ${day.label}` }}
+                                        sx={{
+                                          "& .MuiSwitch-switchBase.Mui-checked": { color: "#245CD6" },
+                                          "& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track": { bgcolor: "#245CD6" },
+                                        }}
+                                      />
+                                      <Typography variant="body2" sx={{ fontFamily: FONT_FAMILY, fontWeight: 600, color: "#0f172a" }}>
+                                        {day.label}
+                                      </Typography>
+                                    </Stack>
+                                    {dayError && (
+                                      <Typography
+                                        variant="caption"
+                                        color="error"
+                                        display="block"
+                                        sx={{ pl: 1, lineHeight: 1.2 }}
+                                      >
+                                        {dayError}
+                                      </Typography>
+                                    )}
+                                  </TableCell>
+
+                                  <TableCell sx={{ minWidth: 120 }}>
+                                    <TimePicker
+                                      ampm={false}
+                                      timezone={COLOMBIA_TIMEZONE}
+                                      disabled={!day.activo}
+                                      value={parseTimeInColombia(day.hora_inicio)}
+                                      onChange={(val) =>
+                                        handleTimeChange(day.dia, "hora_inicio", val)
+                                      }
+                                      slotProps={{
+                                        textField: {
+                                          size: "small",
+                                          error: Boolean(dayError),
+                                          sx: inputSx,
+                                          inputProps: {
+                                            "aria-label": `Hora inicio ${day.label}`,
+                                          },
+                                        },
+                                      }}
                                     />
-                                    <Typography variant="body2" fontWeight={600}>
-                                      {day.label}
-                                    </Typography>
-                                  </Stack>
-                                  {dayError && (
-                                    <Typography
-                                      variant="caption"
-                                      color="error"
-                                      display="block"
-                                      sx={{ pl: 1, lineHeight: 1.2 }}
+                                  </TableCell>
+
+                                  <TableCell sx={{ minWidth: 120 }}>
+                                    <TimePicker
+                                      ampm={false}
+                                      timezone={COLOMBIA_TIMEZONE}
+                                      disabled={!day.activo}
+                                      value={parseTimeInColombia(day.hora_fin)}
+                                      onChange={(val) =>
+                                        handleTimeChange(day.dia, "hora_fin", val)
+                                      }
+                                      slotProps={{
+                                        textField: {
+                                          size: "small",
+                                          error: Boolean(dayError),
+                                          sx: inputSx,
+                                          inputProps: {
+                                            "aria-label": `Hora fin ${day.label}`,
+                                          },
+                                        },
+                                      }}
+                                    />
+                                  </TableCell>
+
+                                  <TableCell sx={{ minWidth: 100 }}>
+                                    <TextField
+                                      select
+                                      size="small"
+                                      disabled={!day.activo}
+                                      value={day.duracion_bloque}
+                                      onChange={(e) =>
+                                        handleDurationChange(day.dia, e.target.value)
+                                      }
+                                      sx={inputSx}
+                                      inputProps={{
+                                        "aria-label": `Duración de bloque ${day.label}`,
+                                      }}
                                     >
-                                      {dayError}
-                                    </Typography>
-                                  )}
-                                </TableCell>
+                                      <MenuItem value={15}>15 min</MenuItem>
+                                      <MenuItem value={20}>20 min</MenuItem>
+                                      <MenuItem value={30}>30 min</MenuItem>
+                                      <MenuItem value={45}>45 min</MenuItem>
+                                    </TextField>
+                                  </TableCell>
 
-                                <TableCell sx={{ minWidth: 135 }}>
-                                  <TimePicker
-                                    ampm={false}
-                                    timezone={COLOMBIA_TIMEZONE}
-                                    disabled={!day.activo}
-                                    value={parseTimeInColombia(day.hora_inicio)}
-                                    onChange={(val) =>
-                                      handleTimeChange(day.dia, "hora_inicio", val)
-                                    }
-                                    slotProps={{
-                                      textField: {
-                                        size: "small",
-                                        error: Boolean(dayError),
-                                        inputProps: {
-                                          "aria-label": `Hora inicio ${day.label}`,
-                                        },
-                                      },
-                                    }}
-                                  />
-                                </TableCell>
+                                  <TableCell align="center">
+                                    <Chip
+                                      label={day.activo ? slots : "Cerrado"}
+                                      size="small"
+                                      sx={{
+                                        fontFamily: FONT_FAMILY,
+                                        fontWeight: 600,
+                                        bgcolor: day.activo
+                                          ? dayError
+                                            ? "#fee2e2"
+                                            : "#dcfce7"
+                                          : "#f1f5f9",
+                                        color: day.activo
+                                          ? dayError
+                                            ? "#991b1b"
+                                            : "#166534"
+                                          : "#64748b",
+                                      }}
+                                    />
+                                  </TableCell>
+                                </TableRow>
+                              );
+                            })}
+                          </TableBody>
+                        </Table>
+                      </TableContainer>
 
-                                <TableCell sx={{ minWidth: 135 }}>
-                                  <TimePicker
-                                    ampm={false}
-                                    timezone={COLOMBIA_TIMEZONE}
-                                    disabled={!day.activo}
-                                    value={parseTimeInColombia(day.hora_fin)}
-                                    onChange={(val) =>
-                                      handleTimeChange(day.dia, "hora_fin", val)
-                                    }
-                                    slotProps={{
-                                      textField: {
-                                        size: "small",
-                                        error: Boolean(dayError),
-                                        inputProps: {
-                                          "aria-label": `Hora fin ${day.label}`,
-                                        },
-                                      },
-                                    }}
-                                  />
-                                </TableCell>
-
-                                <TableCell sx={{ minWidth: 105 }}>
-                                  <TextField
-                                    select
-                                    size="small"
-                                    disabled={!day.activo}
-                                    value={day.duracion_bloque}
-                                    onChange={(e) =>
-                                      handleDurationChange(day.dia, e.target.value)
-                                    }
-                                    inputProps={{
-                                      "aria-label": `Duración de bloque ${day.label}`,
-                                    }}
-                                  >
-                                    <MenuItem value={15}>15 min</MenuItem>
-                                    <MenuItem value={20}>20 min</MenuItem>
-                                    <MenuItem value={30}>30 min</MenuItem>
-                                    <MenuItem value={45}>45 min</MenuItem>
-                                  </TextField>
-                                </TableCell>
-
-                                <TableCell align="center">
-                                  <Chip
-                                    label={day.activo ? slots : "Cerrado"}
-                                    size="small"
-                                    color={day.activo ? (dayError ? "error" : "success") : "default"}
-                                    variant="outlined"
-                                  />
-                                </TableCell>
-                              </TableRow>
-                            );
-                          })}
-                        </TableBody>
-                      </Table>
-                    </TableContainer>
-
-                    <Stack
-                      direction={{ xs: "column", sm: "row" }}
-                      justifyContent="space-between"
-                      alignItems={{ xs: "flex-start", sm: "center" }}
-                      spacing={1.5}
-                    >
-                      <Typography variant="caption" color="text.secondary">
-                        {lastSavedColombiaStamp
-                          ? `Última sincronización: ${lastSavedColombiaStamp}`
-                          : "Las marcas de tiempo se normalizan automáticamente a America/Bogota (-05:00)."}
-                      </Typography>
-
-                      <Button
-                        variant="contained"
-                        startIcon={<SaveIcon />}
-                        disabled={savingSchedule || !zodScheduleValidation.isValid}
-                        onClick={handleSaveSchedule}
+                      <Box
                         sx={{
-                          textTransform: "none",
-                          borderRadius: 2,
-                          bgcolor: "#2859d8",
-                          px: 3,
+                          display: "flex",
+                          flexDirection: { xs: "column", sm: "row" },
+                          justifyContent: lastSavedColombiaStamp ? "space-between" : "flex-end",
+                          alignItems: { xs: "stretch", sm: "center" },
+                          gap: 1.5,
+                          width: "100%",
                         }}
                       >
-                        {savingSchedule ? "Guardando..." : "Guardar configuración"}
-                      </Button>
-                    </Stack>
-                  </Stack>
-                </CardContent>
-              </Card>
-            </Grid>
-          </Grid>
-          <IntelligentAgendaPanel />
-        </Stack>
+                        {lastSavedColombiaStamp && (
+                          <Typography variant="caption" sx={{ fontFamily: FONT_FAMILY, color: "#64748b" }}>
+                            Última sincronización: {lastSavedColombiaStamp}
+                          </Typography>
+                        )}
 
-        <Snackbar
-          open={Boolean(toastMessage)}
-          autoHideDuration={4500}
-          onClose={() => setToastMessage("")}
-          message={toastMessage}
-        />
-      </Container>
+                        <Box sx={{ display: "flex", justifyContent: "flex-end" }}>
+                          <Button
+                            variant="contained"
+                            size="small"
+                            startIcon={<SaveIcon sx={{ fontSize: "18px !important" }} />}
+                            disabled={savingSchedule || !zodScheduleValidation.isValid}
+                            onClick={handleSaveSchedule}
+                            sx={primaryBtnSx}
+                          >
+                            {savingSchedule ? "Guardando..." : "Guardar configuración"}
+                          </Button>
+                        </Box>
+                      </Box>
+                    </Stack>
+                  </CardContent>
+                </Card>
+              </Grid>
+            </Grid>
+
+            <IntelligentAgendaPanel />
+
+            {/* Pie de página */}
+            <Box sx={{ mt: 2, pt: 2.5, borderTop: "1px solid #e2e8f0" }}>
+              <Typography variant="caption" sx={{ fontFamily: FONT_FAMILY, color: "#64748b" }}>
+                © 2026 nexo · Gestión académica conectada · Centro de ayuda · Privacidad · Contactar soporte
+              </Typography>
+            </Box>
+          </Stack>
+
+          <Snackbar
+            open={Boolean(toastMessage)}
+            autoHideDuration={4500}
+            onClose={() => setToastMessage("")}
+            message={toastMessage}
+          />
+        </Container>
+      </Box>
     </LocalizationProvider>
   );
 }

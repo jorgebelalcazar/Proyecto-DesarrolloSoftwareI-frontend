@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import {
   Alert,
   Box,
-  Button,
   Card,
   CardContent,
   Chip,
@@ -26,6 +25,7 @@ import EventAvailableOutlinedIcon from "@mui/icons-material/EventAvailableOutlin
 import FilterAltOutlinedIcon from "@mui/icons-material/FilterAltOutlined";
 import MeetingRoomOutlinedIcon from "@mui/icons-material/MeetingRoomOutlined";
 import ScheduleOutlinedIcon from "@mui/icons-material/ScheduleOutlined";
+import NavigateNextRoundedIcon from "@mui/icons-material/NavigateNextRounded";
 import { useAuth } from "../context/AuthContext";
 import { getRooms } from "../services/scheduleConfigService";
 import { getThematicLines } from "../services/articleService";
@@ -37,13 +37,7 @@ import {
 import EditSessionModal from "./EditSessionModal";
 import PresentationDetailModal from "./PresentationDetailModal";
 
-const DAYS = [
-  { label: "Lunes", value: "LUNES" },
-  { label: "Martes", value: "MARTES" },
-  { label: "Miércoles", value: "MIERCOLES" },
-  { label: "Jueves", value: "JUEVES" },
-  { label: "Viernes", value: "VIERNES" },
-];
+const FONT_FAMILY = "'Inter', system-ui, -apple-system, sans-serif";
 
 const NORMALIZED_DAYS = [
   { label: "Lunes", value: "LUNES" },
@@ -183,6 +177,7 @@ export default function GeneralAgendaPage() {
   const [reloadKey, setReloadKey] = useState(0);
 
   // Estado para modal de detalle público (HU-40)
+  const [detailOpen, setDetailOpen] = useState(false);
   const [selectedPresentationId, setSelectedPresentationId] = useState(null);
   const [detailData, setDetailData] = useState(null);
   const [detailLoading, setDetailLoading] = useState(false);
@@ -211,8 +206,6 @@ export default function GeneralAgendaPage() {
     setLoading(true);
     setError("");
     getGeneralAgenda({
-      // No se envía `dia` en texto ("LUNES") porque el back-end espera YYYY-MM-DD;
-      // el filtrado por pestaña de día se realiza en cliente con `visibleSessions`.
       sala: roomId,
       linea_tematica: lineId,
       signal: controller.signal,
@@ -232,13 +225,8 @@ export default function GeneralAgendaPage() {
     return () => controller.abort();
   }, [roomId, lineId, reloadKey]);
 
-  // Carga el detalle real de la ponencia seleccionada (HU-40)
   useEffect(() => {
-    if (!selectedPresentationId) {
-      setDetailData(null);
-      setDetailError("");
-      return;
-    }
+    if (!selectedPresentationId || !detailOpen) return;
 
     const controller = new AbortController();
     setDetailLoading(true);
@@ -258,7 +246,7 @@ export default function GeneralAgendaPage() {
       });
 
     return () => controller.abort();
-  }, [selectedPresentationId]);
+  }, [selectedPresentationId, detailOpen]);
 
   const visibleSessions = useMemo(() => {
     return sessions.filter((session) => {
@@ -269,17 +257,17 @@ export default function GeneralAgendaPage() {
     });
   }, [sessions, dayIndex, roomId, lineId]);
 
-  // Lista plana de ponencias para detección de conflictos en el cliente
   const allPresentations = useMemo(() => {
     return sessions.flatMap((session) => session.presentations);
   }, [sessions]);
 
   const handleOpenDetail = (presentation) => {
     setSelectedPresentationId(presentation.id);
+    setDetailOpen(true);
   };
 
   const handleCloseDetail = () => {
-    setSelectedPresentationId(null);
+    setDetailOpen(false);
   };
 
   const handleOpenEdit = (event, presentation) => {
@@ -331,33 +319,63 @@ export default function GeneralAgendaPage() {
   };
 
   return (
-    <Box sx={{ minHeight: "100vh", bgcolor: "#f8fafc", pb: 6 }}>
-      <Container maxWidth="xl" sx={{ pt: { xs: 3, md: 5 } }}>
+    <Box sx={{ minHeight: "calc(100dvh - 68px)", bgcolor: "#f8fafc", py: 4 }}>
+      <Container maxWidth="xl">
         <Stack spacing={3}>
+          {/* Breadcrumb y encabezado */}
           <Box>
-            <Typography variant="overline" sx={{ color: "#2859d8", fontWeight: 700, letterSpacing: 1 }}>
-              PROGRAMA DEL EVENTO
-            </Typography>
+            <Stack
+              direction="row"
+              spacing={0.5}
+              alignItems="center"
+              sx={{ mb: 0.75, color: "#64748b" }}
+            >
+              <Typography variant="caption" sx={{ fontFamily: FONT_FAMILY, fontWeight: 500 }}>
+                Administración
+              </Typography>
+              <NavigateNextRoundedIcon sx={{ fontSize: 15, color: "#94a3b8" }} />
+              <Typography
+                variant="caption"
+                sx={{ fontFamily: FONT_FAMILY, fontWeight: 600, color: "#0f172a" }}
+              >
+                Agenda general
+              </Typography>
+            </Stack>
+
             <Typography
               variant="h4"
               component="h1"
-              fontWeight={800}
-              color="#1d3150"
-              sx={{ fontSize: { xs: "1.75rem", sm: "2.25rem" } }}
+              sx={{
+                fontFamily: FONT_FAMILY,
+                fontWeight: 800,
+                color: "#0f172a",
+                fontSize: { xs: "1.6rem", md: "1.9rem" },
+                letterSpacing: "-0.02em",
+              }}
             >
               Agenda general
             </Typography>
-            <Typography variant="body1" color="text.secondary" sx={{ mt: 0.75, maxWidth: 760 }}>
+            <Typography
+              variant="body2"
+              sx={{ fontFamily: FONT_FAMILY, color: "#64748b", mt: 0.5, maxWidth: 760 }}
+            >
               Explora las presentaciones de cada día y filtra por sala o línea temática para organizar tu asistencia.
             </Typography>
           </Box>
 
-          <Card variant="outlined" sx={{ borderRadius: 3, borderColor: "#e2e8f0" }}>
+          {/* Tarjeta de filtros */}
+          <Card
+            elevation={0}
+            sx={{ borderRadius: 3, border: "1px solid #e2e8f0", bgcolor: "#ffffff" }}
+          >
             <CardContent sx={{ p: { xs: 2, sm: 2.5 } }}>
               <Stack spacing={2}>
                 <Stack direction="row" spacing={1} alignItems="center">
-                  <FilterAltOutlinedIcon color="primary" />
-                  <Typography variant="subtitle1" fontWeight={700}>
+                  <FilterAltOutlinedIcon fontSize="small" sx={{ color: "#245CD6" }} />
+                  <Typography
+                    variant="subtitle2"
+                    sx={{ fontFamily: FONT_FAMILY, fontWeight: 700, color: "#0f172a" }}
+                  >
                     Filtrar agenda
                   </Typography>
                 </Stack>
@@ -369,6 +387,7 @@ export default function GeneralAgendaPage() {
                       label="Sala"
                       value={roomId}
                       onChange={(event) => setRoomId(event.target.value)}
+                      sx={{ borderRadius: 2, fontFamily: FONT_FAMILY }}
                     >
                       <MenuItem value="">Todas las salas</MenuItem>
                       {rooms.map((room) => (
@@ -385,6 +404,7 @@ export default function GeneralAgendaPage() {
                       label="Línea temática"
                       value={lineId}
                       onChange={(event) => setLineId(event.target.value)}
+                      sx={{ borderRadius: 2, fontFamily: FONT_FAMILY }}
                     >
                       <MenuItem value="">Todas las líneas temáticas</MenuItem>
                       {lines.map((line) => (
@@ -399,7 +419,8 @@ export default function GeneralAgendaPage() {
             </CardContent>
           </Card>
 
-          <Box>
+          {/* Pestañas de días */}
+          <Box sx={{ borderBottom: "1px solid #e2e8f0" }}>
             <Tabs
               value={dayIndex}
               onChange={(_, value) => setDayIndex(value)}
@@ -408,15 +429,21 @@ export default function GeneralAgendaPage() {
               allowScrollButtonsMobile
               aria-label="Días de la agenda"
               sx={{
-                borderBottom: 1,
-                borderColor: "divider",
-                bgcolor: "#fff",
-                borderRadius: "12px 12px 0 0",
-                minHeight: 52,
+                "& .MuiTabs-indicator": {
+                  bgcolor: "#245CD6",
+                  height: 2.5,
+                  borderRadius: "2px 2px 0 0",
+                },
                 "& .MuiTab-root": {
+                  fontFamily: FONT_FAMILY,
                   minWidth: { xs: 86, sm: 120 },
                   textTransform: "none",
-                  fontWeight: 700,
+                  fontWeight: 600,
+                  fontSize: "0.9rem",
+                  color: "#64748b",
+                  "&.Mui-selected": {
+                    color: "#245CD6",
+                  },
                 },
               }}
             >
@@ -426,20 +453,38 @@ export default function GeneralAgendaPage() {
             </Tabs>
           </Box>
 
-          {error && <Alert severity="error">{error}</Alert>}
+          {error && (
+            <Alert severity="error" sx={{ fontFamily: FONT_FAMILY, borderRadius: 2 }}>
+              {error}
+            </Alert>
+          )}
           {editError && (
-            <Alert severity="error" onClose={() => setEditError("")}>
+            <Alert
+              severity="error"
+              onClose={() => setEditError("")}
+              sx={{ fontFamily: FONT_FAMILY, borderRadius: 2 }}
+            >
               {editError}
             </Alert>
           )}
+
           {loading ? (
             <Stack spacing={2} aria-label="Cargando agenda">
-              <CircularProgress size={26} sx={{ alignSelf: "center" }} />
-              <Skeleton variant="rounded" height={150} />
-              <Skeleton variant="rounded" height={150} />
+              <CircularProgress size={26} sx={{ alignSelf: "center", color: "#245CD6" }} />
+              <Skeleton variant="rounded" height={150} sx={{ borderRadius: 3 }} />
+              <Skeleton variant="rounded" height={150} sx={{ borderRadius: 3 }} />
             </Stack>
           ) : !error && visibleSessions.length === 0 ? (
-            <Alert severity="info">
+            <Alert
+              severity="info"
+              sx={{
+                fontFamily: FONT_FAMILY,
+                borderRadius: 2.5,
+                bgcolor: "#eff6ff",
+                border: "1px solid #dbeafe",
+                color: "#1e40af",
+              }}
+            >
               No hay presentaciones para este día y los filtros seleccionados.
             </Alert>
           ) : (
@@ -447,8 +492,13 @@ export default function GeneralAgendaPage() {
               {visibleSessions.map((session) => (
                 <Card
                   key={session.id}
-                  variant="outlined"
-                  sx={{ borderRadius: 3, borderColor: "#e2e8f0", overflow: "visible" }}
+                  elevation={0}
+                  sx={{
+                    borderRadius: 3,
+                    border: "1px solid #e2e8f0",
+                    bgcolor: "#ffffff",
+                    overflow: "visible",
+                  }}
                 >
                   <CardContent sx={{ p: { xs: 2, sm: 2.5 } }}>
                     <Stack spacing={2}>
@@ -459,29 +509,41 @@ export default function GeneralAgendaPage() {
                         spacing={1.25}
                       >
                         <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
-                          <Chip label={session.line.nombre} color="primary" size="small" />
                           <Chip
-                            icon={<MeetingRoomOutlinedIcon />}
+                            label={session.line.nombre}
+                            size="small"
+                            sx={{
+                              fontFamily: FONT_FAMILY,
+                              fontWeight: 600,
+                              bgcolor: "#eff6ff",
+                              color: "#245CD6",
+                              border: "1px solid #dbeafe",
+                            }}
+                          />
+                          <Chip
+                            icon={<MeetingRoomOutlinedIcon sx={{ fontSize: "15px !important" }} />}
                             label={session.room.nombre}
                             variant="outlined"
                             size="small"
+                            sx={{ fontFamily: FONT_FAMILY, borderColor: "#cbd5e1", color: "#475569" }}
                           />
                         </Stack>
                         <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
-                          <Typography variant="caption" color="text.secondary">
+                          <Typography variant="caption" sx={{ fontFamily: FONT_FAMILY, color: "#64748b" }}>
                             {formatDate(session.date)}
                           </Typography>
                           <Chip
-                            icon={<ScheduleOutlinedIcon />}
+                            icon={<ScheduleOutlinedIcon sx={{ fontSize: "15px !important" }} />}
                             label={`${(session.start || "--:--").slice(0, 5)}–${(session.end || "--:--").slice(0, 5)}`}
                             size="small"
                             variant="outlined"
+                            sx={{ fontFamily: FONT_FAMILY, borderColor: "#cbd5e1", color: "#475569" }}
                           />
                         </Stack>
                       </Stack>
                       <Stack spacing={1.25}>
                         {session.presentations.length === 0 ? (
-                          <Typography variant="body2" color="text.secondary">
+                          <Typography variant="body2" sx={{ fontFamily: FONT_FAMILY, color: "#64748b" }}>
                             Los detalles de las ponencias no están disponibles.
                           </Typography>
                         ) : (
@@ -498,10 +560,10 @@ export default function GeneralAgendaPage() {
                                 }
                               }}
                               sx={{
-                                p: 1.5,
+                                p: 1.75,
                                 borderRadius: 2,
                                 bgcolor: "#f8fafc",
-                                border: "1px solid #eef2f7",
+                                border: "1px solid #e2e8f0",
                                 minWidth: 0,
                                 cursor: "pointer",
                                 transition: "border-color 0.15s ease, background-color 0.15s ease",
@@ -519,13 +581,17 @@ export default function GeneralAgendaPage() {
                               >
                                 <Typography
                                   variant="body2"
-                                  fontWeight={700}
-                                  sx={{ overflowWrap: "anywhere" }}
+                                  sx={{
+                                    fontFamily: FONT_FAMILY,
+                                    fontWeight: 700,
+                                    color: "#0f172a",
+                                    overflowWrap: "anywhere",
+                                  }}
                                 >
                                   {presentation.title}
                                 </Typography>
                                 <Stack direction="row" spacing={0.75} alignItems="center" sx={{ flexShrink: 0 }}>
-                                  <Typography variant="caption" color="text.secondary">
+                                  <Typography variant="caption" sx={{ fontFamily: FONT_FAMILY, color: "#64748b" }}>
                                     {(presentation.start || "--:--").slice(0, 5)}–
                                     {(presentation.end || "--:--").slice(0, 5)}
                                   </Typography>
@@ -535,7 +601,7 @@ export default function GeneralAgendaPage() {
                                         size="small"
                                         aria-label={`Editar ${presentation.title}`}
                                         onClick={(event) => handleOpenEdit(event, presentation)}
-                                        sx={{ color: "#2859d8" }}
+                                        sx={{ color: "#245CD6" }}
                                       >
                                         <EditOutlinedIcon fontSize="small" />
                                       </IconButton>
@@ -543,7 +609,7 @@ export default function GeneralAgendaPage() {
                                   )}
                                 </Stack>
                               </Stack>
-                              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+                              <Typography variant="body2" sx={{ fontFamily: FONT_FAMILY, color: "#475569", mt: 0.5 }}>
                                 {presentation.author}
                               </Typography>
                             </Box>
@@ -556,29 +622,35 @@ export default function GeneralAgendaPage() {
               ))}
             </Stack>
           )}
+
           {!loading && !error && visibleSessions.length > 0 && (
             <Stack direction="row" spacing={1} alignItems="center" justifyContent="center" sx={{ py: 1 }}>
-              <EventAvailableOutlinedIcon fontSize="small" color="action" />
-              <Typography variant="caption" color="text.secondary">
+              <EventAvailableOutlinedIcon fontSize="small" sx={{ color: "#64748b" }} />
+              <Typography variant="caption" sx={{ fontFamily: FONT_FAMILY, color: "#64748b" }}>
                 {visibleSessions.length}{" "}
                 {visibleSessions.length === 1 ? "sesión" : "sesiones"} en{" "}
                 {NORMALIZED_DAYS[dayIndex].label.toLowerCase()}
               </Typography>
             </Stack>
           )}
+
+          {/* Pie de página */}
+          <Box sx={{ mt: 2, pt: 2.5, borderTop: "1px solid #e2e8f0" }}>
+            <Typography variant="caption" sx={{ fontFamily: FONT_FAMILY, color: "#64748b" }}>
+              © 2026 nexo · Gestión académica conectada · Centro de ayuda · Privacidad · Contactar soporte
+            </Typography>
+          </Box>
         </Stack>
       </Container>
 
-      {/* Modal de detalle público de ponencia (HU-40) */}
       <PresentationDetailModal
-        open={Boolean(selectedPresentationId)}
+        open={detailOpen}
         onClose={handleCloseDetail}
         presentation={detailData}
         loading={detailLoading}
         error={detailError}
       />
 
-      {/* Modal de edición manual de ponencia (HU-37, exclusivo Comité) */}
       <EditSessionModal
         open={Boolean(editingPresentation)}
         onClose={handleCloseEdit}

@@ -70,18 +70,7 @@ const SUBTITLE_BY_ROLE = {
 function AuthScreen({ mostrarRegistro, setMostrarRegistro, startSession }) {
   if (mostrarRegistro) {
     return (
-      <Box>
-        <RegisterForm />
-        <Box sx={{ textAlign: "center", py: 2, bgcolor: "#f8fafc" }}>
-          <Button
-            variant="text"
-            onClick={() => setMostrarRegistro(false)}
-            sx={{ textTransform: "none", color: "#245CD6", fontWeight: 600 }}
-          >
-            ¿Ya tienes cuenta? Inicia sesión aquí
-          </Button>
-        </Box>
-      </Box>
+      <RegisterForm onSwitchToLogin={() => setMostrarRegistro(false)} />
     );
   }
 

@@ -113,7 +113,7 @@ export default function RequestPinPage({ navigate }) {
                 fontSize: "0.95rem",
               }}
             >
-              Sistema de Gestión
+              Nexo
             </Typography>
             <Typography
               variant="caption"
