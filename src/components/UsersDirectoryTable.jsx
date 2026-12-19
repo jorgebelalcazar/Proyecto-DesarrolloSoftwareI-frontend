@@ -371,6 +371,7 @@ export default function UsersDirectoryTable({
                   onChange={(e) => setSearchInput(e.target.value)}
                   sx={{
                     "& .MuiOutlinedInput-root": {
+                      height: 40,
                       borderRadius: 2,
                       bgcolor: "#ffffff",
                       "& fieldset": { borderColor: "#e2e8f0" },
@@ -409,7 +410,9 @@ export default function UsersDirectoryTable({
                   <Select
                     value={filters.rol || "TODOS"}
                     onChange={handleRoleChange}
+                    MenuProps={{ disableScrollLock: true }}
                     sx={{
+                      height: 40,
                       borderRadius: 2,
                       bgcolor: "#ffffff",
                       "& .MuiOutlinedInput-notchedOutline": { borderColor: "#e2e8f0" },
@@ -437,7 +440,9 @@ export default function UsersDirectoryTable({
                   <Select
                     value={filters.activo || "TODOS"}
                     onChange={handleStatusChange}
+                    MenuProps={{ disableScrollLock: true }}
                     sx={{
+                      height: 40,
                       borderRadius: 2,
                       bgcolor: "#ffffff",
                       "& .MuiOutlinedInput-notchedOutline": { borderColor: "#e2e8f0" },
@@ -460,6 +465,8 @@ export default function UsersDirectoryTable({
                 sx={{
                   height: 40,
                   px: 2,
+                  flexShrink: 0,
+                  alignSelf: { xs: "stretch", md: "flex-end" },
                   borderRadius: 2,
                   borderColor: "#e2e8f0",
                   bgcolor: "#f8fafc",
@@ -748,6 +755,7 @@ export default function UsersDirectoryTable({
       <Dialog
         open={Boolean(userToDeactivate)}
         onClose={() => !deactivating && setUserToDeactivate(null)}
+        disableScrollLock
         aria-labelledby="deactivate-user-title"
         aria-describedby="deactivate-user-description"
         fullWidth
