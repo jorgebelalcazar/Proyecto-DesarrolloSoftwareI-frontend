@@ -32,14 +32,14 @@ const NAV_ITEMS_BY_ROLE = {
     { label: "Artículos asignados", path: "/revisiones/asignadas" },
     { label: "Asignar revisores", path: "/revisiones/asignacion-sugerida" },
     { label: "Catálogo de artículos", path: "/ArticlesCatalog" },
-    { label: "Salas y franjas", path: "/configuracion-salas"},
+    { label: "Salas y franjas", path: "/configuracion-salas" },
     { label: "Agenda general", path: "/agenda-general" },
   ],
   ADMIN: [
     { label: "Gestión de usuarios", path: "/" },
     { label: "Configuración de eventos", path: "/configuracion-conferencia" },
     { label: "Catálogo de artículos", path: "/ArticlesCatalog" },
-    { label: "Salas y franjas", path: "/configuracion-salas"},
+    { label: "Salas y franjas", path: "/configuracion-salas" },
     { label: "Agenda general", path: "/agenda-general" },
   ],
 };
@@ -87,24 +87,24 @@ export default function Navbar() {
         <Toolbar
           disableGutters
           sx={{
-            minHeight: { xs: 64, md: 72 },
+            minHeight: { xs: 64, md: 68 },
             justifyContent: "space-between",
-            flexWrap: "wrap",
-            gap: 2,
+            flexWrap: { xs: "wrap", lg: "nowrap" },
+            gap: { xs: 1.5, lg: 2 },
           }}
         >
           {/* Marca izquierda */}
           <Stack
             direction="row"
-            spacing={1.5}
+            spacing={1.25}
             alignItems="center"
             onClick={() => navigate("/")}
-            sx={{ cursor: "pointer", userSelect: "none" }}
+            sx={{ cursor: "pointer", userSelect: "none", flexShrink: 0 }}
           >
             <Box
               sx={{
-                width: 36,
-                height: 36,
+                width: 34,
+                height: 34,
                 borderRadius: 2,
                 bgcolor: "#2563eb",
                 color: "#ffffff",
@@ -119,19 +119,26 @@ export default function Navbar() {
             <Box>
               <Typography
                 variant="subtitle1"
-                sx={{ fontWeight: 700, lineHeight: 1.15, color: "#0f172a" }}
+                sx={{
+                  fontWeight: 700,
+                  lineHeight: 1.15,
+                  color: "#0f172a",
+                  fontSize: "0.95rem",
+                  whiteSpace: "nowrap",
+                }}
               >
                 Sistema de Gestión
               </Typography>
               <Typography
                 variant="caption"
                 sx={{
-                  fontSize: "0.65rem",
+                  fontSize: "0.62rem",
                   fontWeight: 700,
-                  letterSpacing: "0.06em",
+                  letterSpacing: "0.05em",
                   color: "#64748b",
                   display: "block",
                   textTransform: "uppercase",
+                  whiteSpace: "nowrap",
                 }}
               >
                 Congresos Académicos
@@ -142,11 +149,15 @@ export default function Navbar() {
           {/* Navegación central */}
           <Stack
             direction="row"
-            spacing={3}
+            spacing={2}
             alignItems="center"
             sx={{
               display: { xs: "none", lg: "flex" },
-              height: 72,
+              height: 68,
+              flexShrink: 1,
+              minWidth: 0,
+              overflowX: "auto",
+              "&::-webkit-scrollbar": { display: "none" },
             }}
           >
             {navItems.map((item) => {
@@ -162,9 +173,11 @@ export default function Navbar() {
                     cursor: "pointer",
                     position: "relative",
                     px: 0.5,
+                    whiteSpace: "nowrap",
+                    flexShrink: 0,
                     color: active ? "#2563eb" : "#64748b",
-                    fontWeight: active ? 600 : 500,
-                    fontSize: "0.875rem",
+                    fontWeight: 500,
+                    fontSize: "0.82rem",
                     transition: "color 0.15s ease",
                     "&:hover": {
                       color: active ? "#2563eb" : "#0f172a",
@@ -190,14 +203,19 @@ export default function Navbar() {
           </Stack>
 
           {/* Perfil, selector de rol y salir */}
-          <Stack direction="row" spacing={2} alignItems="center" flexWrap="wrap">
+          <Stack
+            direction="row"
+            spacing={1.25}
+            alignItems="center"
+            sx={{ flexShrink: 0 }}
+          >
             <Box
               sx={{
-                display: "flex",
+                display: { xs: "none", sm: "flex" },
                 flexDirection: "column",
                 justifyContent: "center",
                 alignItems: "flex-end",
-                lineHeight: 1.2,
+                lineHeight: 1.15,
               }}
             >
               <Typography
@@ -205,7 +223,9 @@ export default function Navbar() {
                 sx={{
                   fontWeight: 700,
                   color: "#0f172a",
+                  fontSize: "0.82rem",
                   lineHeight: 1.2,
+                  whiteSpace: "nowrap",
                   m: 0,
                 }}
               >
@@ -215,8 +235,9 @@ export default function Navbar() {
                 variant="caption"
                 sx={{
                   color: "#64748b",
+                  fontSize: "0.72rem",
                   lineHeight: 1.2,
-                  mt: 0.25,
+                  whiteSpace: "nowrap",
                 }}
               >
                 {user.email}
@@ -231,36 +252,37 @@ export default function Navbar() {
                 color: "#2563eb",
                 textTransform: "none",
                 fontWeight: 600,
-                fontSize: "0.85rem",
+                fontSize: "0.8rem",
                 minWidth: "auto",
-                px: 1,
+                px: 0.75,
+                whiteSpace: "nowrap",
                 "&:hover": { bgcolor: "#eff6ff" },
               }}
             >
               Mi perfil
             </Button>
 
-            {/* Selector de Rol activo con mayor espaciado */}
+            {/* Selector de Rol activo */}
             <Box
               sx={{
                 border: "1px solid #e2e8f0",
                 borderRadius: 2,
-                px: 1.75,
-                py: 0.75,
+                px: 1.25,
+                py: 0.5,
                 bgcolor: "#ffffff",
                 display: "flex",
                 flexDirection: "column",
-                gap: 0.35,
-                minWidth: 165,
+                gap: 0.15,
+                minWidth: 140,
               }}
             >
               <Typography
                 variant="caption"
                 sx={{
-                  fontSize: "0.68rem",
+                  fontSize: "0.62rem",
                   fontWeight: 500,
                   color: "#64748b",
-                  lineHeight: 1.2,
+                  lineHeight: 1.1,
                 }}
               >
                 Rol activo
@@ -272,14 +294,15 @@ export default function Navbar() {
                   value={activeRole || ""}
                   disabled={roles.length <= 1 || loggingOut}
                   onChange={(event) => switchRole(event.target.value)}
+                  MenuProps={{ disableScrollLock: true }}
                   sx={{
-                    fontSize: "0.85rem",
+                    fontSize: "0.8rem",
                     fontWeight: 700,
                     color: "#0f172a",
-                    lineHeight: 1.3,
+                    lineHeight: 1.25,
                     ".MuiSelect-select": {
-                      py: 0.15,
-                      pr: 3.5,
+                      py: 0.1,
+                      pr: 3,
                     },
                     ".MuiSelect-select.Mui-disabled": {
                       color: "#0f172a",
@@ -288,7 +311,7 @@ export default function Navbar() {
                   }}
                 >
                   {roles.map((role) => (
-                    <MenuItem key={role} value={role} sx={{ fontSize: "0.85rem" }}>
+                    <MenuItem key={role} value={role} sx={{ fontSize: "0.82rem" }}>
                       {formatRoleLabel(role)}
                     </MenuItem>
                   ))}
@@ -306,10 +329,12 @@ export default function Navbar() {
                 borderColor: "#e2e8f0",
                 bgcolor: "#ffffff",
                 borderRadius: 2,
-                px: 2,
-                py: 0.85,
+                px: 1.5,
+                py: 0.65,
+                fontSize: "0.8rem",
                 fontWeight: 600,
                 textTransform: "none",
+                whiteSpace: "nowrap",
                 "&:hover": {
                   borderColor: "#cbd5e1",
                   bgcolor: "#f8fafc",
