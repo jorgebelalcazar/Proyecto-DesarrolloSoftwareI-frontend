@@ -41,7 +41,7 @@ const DAYS = [
   { label: "Lunes", value: "LUNES" },
   { label: "Martes", value: "MARTES" },
   { label: "Miércoles", value: "MIERCOLES" },
-  { label: "Jueves", value: "Jueves" },
+  { label: "Jueves", value: "JUEVES" },
   { label: "Viernes", value: "VIERNES" },
 ];
 
@@ -211,7 +211,8 @@ export default function GeneralAgendaPage() {
     setLoading(true);
     setError("");
     getGeneralAgenda({
-      dia: NORMALIZED_DAYS[dayIndex].value,
+      // No se envía `dia` en texto ("LUNES") porque el back-end espera YYYY-MM-DD;
+      // el filtrado por pestaña de día se realiza en cliente con `visibleSessions`.
       sala: roomId,
       linea_tematica: lineId,
       signal: controller.signal,
@@ -229,7 +230,7 @@ export default function GeneralAgendaPage() {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [dayIndex, roomId, lineId, reloadKey]);
+  }, [roomId, lineId, reloadKey]);
 
   // Carga el detalle real de la ponencia seleccionada (HU-40)
   useEffect(() => {

@@ -39,17 +39,26 @@ const DAYS_OF_WEEK = [
   { value: "viernes", label: "Viernes" },
 ];
 
-const DEFAULT_TIME_SLOTS = [
-  { value: "08:00-08:45", label: "08:00 – 08:45" },
-  { value: "08:45-09:30", label: "08:45 – 09:30" },
-  { value: "09:30-10:15", label: "09:30 – 10:15" },
-  { value: "10:30-11:15", label: "10:30 – 11:15" },
-  { value: "11:15-12:00", label: "11:15 – 12:00" },
-  { value: "14:00-14:45", label: "14:00 – 14:45" },
-  { value: "14:45-15:30", label: "14:45 – 15:30" },
-  { value: "15:30-16:15", label: "15:30 – 16:15" },
-  { value: "16:30-17:15", label: "16:30 – 17:15" },
-];
+function buildTimeSlots() {
+  const ranges = [
+    [8 * 60, 12 * 60],  // Mañana: 08:00 – 12:00
+    [14 * 60, 18 * 60], // Tarde:  14:00 – 18:00
+  ];
+  const slots = [];
+  const fmt = (mins) =>
+    `${String(Math.floor(mins / 60)).padStart(2, "0")}:${String(mins % 60).padStart(2, "0")}`;
+
+  for (const [start, end] of ranges) {
+    for (let t = start; t + 20 <= end; t += 20) {
+      const a = fmt(t);
+      const b = fmt(t + 20);
+      slots.push({ value: `${a}-${b}`, label: `${a} – ${b}` });
+    }
+  }
+  return slots;
+}
+
+const DEFAULT_TIME_SLOTS = buildTimeSlots();
 
 const DEFAULT_ROOMS = [
   { id: 1, nombre: "Sala 1 · Auditorio Principal" },

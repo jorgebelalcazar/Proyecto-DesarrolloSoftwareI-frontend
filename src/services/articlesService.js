@@ -6,10 +6,15 @@ const ESTADO_MAP = {
   Postulado: "POSTULADO",
   "En revisión": "EN_REVISION",
   "En revision": "EN_REVISION",
-  Aceptado: "ACEPTADO",
+  Aprobado: "APROBADO",
+  Aceptado: "APROBADO",
+  "Con aval para presentación": "CON_AVAL_PRESENTACION",
+  "Con aval para presentacion": "CON_AVAL_PRESENTACION",
+  "Con aval para publicación": "CON_AVAL_PUBLICACION",
+  "Con aval para publicacion": "CON_AVAL_PUBLICACION",
   Rechazado: "RECHAZADO",
-  "Con correcciones": "CON_CORRECCIONES",
-  Publicado: "PUBLICADO",
+  "No seleccionado": "NO_SELECCIONADO",
+  Deshabilitado: "DESHABILITADO",
 };
 
 function normalizarEstadoFiltro(estado) {
