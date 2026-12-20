@@ -12,6 +12,7 @@ import {
   IconButton,
   InputAdornment,
   Paper,
+  Skeleton,
   Stack,
   Table,
   TableBody,
@@ -407,9 +408,13 @@ export default function MyArticlesTable({
             sx={{ ml: { sm: "auto" } }}
           >
             <SchoolOutlinedIcon sx={{ fontSize: 16, color: "#245CD6" }} />
-            <Typography variant="caption" sx={{ fontWeight: 600, color: "#245CD6" }}>
-              {callConfig?.nombre || "Conferencia Académica 2026"}
-            </Typography>
+            {loading ? (
+              <Skeleton variant="text" width={170} height={20} />
+            ) : (
+              <Typography variant="caption" sx={{ fontWeight: 600, color: "#245CD6" }}>
+                {callConfig?.nombre || "Conferencia Académica 2026"}
+              </Typography>
+            )}
           </Stack>
         </Box>
 
@@ -502,15 +507,24 @@ export default function MyArticlesTable({
                       <DescriptionOutlinedIcon fontSize="small" />
                     </Box>
                   </Box>
-                  <Typography
-                    variant="h4"
-                    sx={{ fontWeight: 700, color: "#0f172a", my: 1.5 }}
-                  >
-                    {stats.total}
-                  </Typography>
-                  <Typography variant="caption" sx={{ color: "#64748b" }}>
-                    {stats.postulados} enviado(s) · {stats.conAval} con aval
-                  </Typography>
+                  {loading ? (
+                    <>
+                      <Skeleton variant="text" width="35%" height={40} sx={{ my: 1 }} />
+                      <Skeleton variant="text" width="70%" height={18} />
+                    </>
+                  ) : (
+                    <>
+                      <Typography
+                        variant="h4"
+                        sx={{ fontWeight: 700, color: "#0f172a", my: 1.5 }}
+                      >
+                        {stats.total}
+                      </Typography>
+                      <Typography variant="caption" sx={{ color: "#64748b" }}>
+                        {stats.postulados} enviado(s) · {stats.conAval} con aval
+                      </Typography>
+                    </>
+                  )}
                 </Paper>
               </Grid>
 
@@ -551,15 +565,24 @@ export default function MyArticlesTable({
                       <AccessTimeRoundedIcon fontSize="small" />
                     </Box>
                   </Box>
-                  <Typography
-                    variant="h4"
-                    sx={{ fontWeight: 700, color: "#0f172a", my: 1.5 }}
-                  >
-                    {stats.enRevision}
-                  </Typography>
-                  <Typography variant="caption" sx={{ color: "#64748b" }}>
-                    Evaluación en curso
-                  </Typography>
+                  {loading ? (
+                    <>
+                      <Skeleton variant="text" width="35%" height={40} sx={{ my: 1 }} />
+                      <Skeleton variant="text" width="60%" height={18} />
+                    </>
+                  ) : (
+                    <>
+                      <Typography
+                        variant="h4"
+                        sx={{ fontWeight: 700, color: "#0f172a", my: 1.5 }}
+                      >
+                        {stats.enRevision}
+                      </Typography>
+                      <Typography variant="caption" sx={{ color: "#64748b" }}>
+                        Evaluación en curso
+                      </Typography>
+                    </>
+                  )}
                 </Paper>
               </Grid>
 
@@ -600,15 +623,24 @@ export default function MyArticlesTable({
                       <CheckCircleOutlineRoundedIcon fontSize="small" />
                     </Box>
                   </Box>
-                  <Typography
-                    variant="h4"
-                    sx={{ fontWeight: 700, color: "#0f172a", my: 1.5 }}
-                  >
-                    {stats.aceptados}
-                  </Typography>
-                  <Typography variant="caption" sx={{ color: "#64748b" }}>
-                    {stats.conAval} cuenta(n) con aval
-                  </Typography>
+                  {loading ? (
+                    <>
+                      <Skeleton variant="text" width="35%" height={40} sx={{ my: 1 }} />
+                      <Skeleton variant="text" width="65%" height={18} />
+                    </>
+                  ) : (
+                    <>
+                      <Typography
+                        variant="h4"
+                        sx={{ fontWeight: 700, color: "#0f172a", my: 1.5 }}
+                      >
+                        {stats.aceptados}
+                      </Typography>
+                      <Typography variant="caption" sx={{ color: "#64748b" }}>
+                        {stats.conAval} cuenta(n) con aval
+                      </Typography>
+                    </>
+                  )}
                 </Paper>
               </Grid>
 
@@ -649,85 +681,103 @@ export default function MyArticlesTable({
                       <CancelOutlinedIcon fontSize="small" />
                     </Box>
                   </Box>
-                  <Typography
-                    variant="h4"
-                    sx={{ fontWeight: 700, color: "#0f172a", my: 1.5 }}
-                  >
-                    {stats.rechazados}
-                  </Typography>
-                  <Typography variant="caption" sx={{ color: "#64748b" }}>
-                    Dictamen disponible
-                  </Typography>
+                  {loading ? (
+                    <>
+                      <Skeleton variant="text" width="35%" height={40} sx={{ my: 1 }} />
+                      <Skeleton variant="text" width="55%" height={18} />
+                    </>
+                  ) : (
+                    <>
+                      <Typography
+                        variant="h4"
+                        sx={{ fontWeight: 700, color: "#0f172a", my: 1.5 }}
+                      >
+                        {stats.rechazados}
+                      </Typography>
+                      <Typography variant="caption" sx={{ color: "#64748b" }}>
+                        Dictamen disponible
+                      </Typography>
+                    </>
+                  )}
                 </Paper>
               </Grid>
             </Grid>
 
             {/* Banner de convocatoria */}
-            <Box
-              sx={{
-                width: "100%",
-                p: 2,
-                px: 2.5,
-                borderRadius: 2.5,
-                bgcolor: isCallOpen ? "#eff6ff" : "#fef3c7",
-                display: "flex",
-                flexDirection: { xs: "column", sm: "row" },
-                alignItems: { xs: "flex-start", sm: "center" },
-                justifyContent: "space-between",
-                gap: 1.5,
-              }}
-            >
-              <Stack direction="row" spacing={1.5} alignItems="center">
-                <CalendarTodayOutlinedIcon
-                  sx={{ color: isCallOpen ? "#245CD6" : "#b45309", fontSize: 20 }}
-                />
-                <Box>
-                  <Typography
-                    variant="body2"
-                    sx={{
-                      fontWeight: 700,
-                      color: isCallOpen ? "#1d4ed8" : "#92400e",
-                      lineHeight: 1.25,
-                    }}
-                  >
-                    {isCallOpen
-                      ? "La convocatoria sigue abierta"
-                      : "El plazo de postulación ha finalizado"}
-                  </Typography>
-                  <Typography
-                    variant="caption"
-                    sx={{
-                      color: isCallOpen ? "#245CD6" : "#b45309",
-                      display: "block",
-                      mt: 0.25,
-                    }}
-                  >
-                    {deadlineDate
-                      ? isCallOpen
-                        ? `Envía tu próximo artículo hasta el ${formatLongDate(deadlineDate)}.`
-                        : `La recepción cerró el ${formatLongDate(deadlineDate)}.`
-                      : "Consulta las fechas vigentes de recepción y evaluación en el calendario del evento."}
-                  </Typography>
-                </Box>
-              </Stack>
+            {loading ? (
+              <Skeleton
+                variant="rounded"
+                width="100%"
+                height={68}
+                sx={{ borderRadius: 2.5 }}
+              />
+            ) : (
+              <Box
+                sx={{
+                  width: "100%",
+                  p: 2,
+                  px: 2.5,
+                  borderRadius: 2.5,
+                  bgcolor: isCallOpen ? "#eff6ff" : "#fef3c7",
+                  display: "flex",
+                  flexDirection: { xs: "column", sm: "row" },
+                  alignItems: { xs: "flex-start", sm: "center" },
+                  justifyContent: "space-between",
+                  gap: 1.5,
+                }}
+              >
+                <Stack direction="row" spacing={1.5} alignItems="center">
+                  <CalendarTodayOutlinedIcon
+                    sx={{ color: isCallOpen ? "#245CD6" : "#b45309", fontSize: 20 }}
+                  />
+                  <Box>
+                    <Typography
+                      variant="body2"
+                      sx={{
+                        fontWeight: 700,
+                        color: isCallOpen ? "#1d4ed8" : "#92400e",
+                        lineHeight: 1.25,
+                      }}
+                    >
+                      {isCallOpen
+                        ? "La convocatoria sigue abierta"
+                        : "El plazo de postulación ha finalizado"}
+                    </Typography>
+                    <Typography
+                      variant="caption"
+                      sx={{
+                        color: isCallOpen ? "#245CD6" : "#b45309",
+                        display: "block",
+                        mt: 0.25,
+                      }}
+                    >
+                      {deadlineDate
+                        ? isCallOpen
+                          ? `Envía tu próximo artículo hasta el ${formatLongDate(deadlineDate)}.`
+                          : `La recepción cerró el ${formatLongDate(deadlineDate)}.`
+                        : "Consulta las fechas vigentes de recepción y evaluación en el calendario del evento."}
+                    </Typography>
+                  </Box>
+                </Stack>
 
-              {onNewArticle && isCallOpen && (
-                <Button
-                  size="small"
-                  endIcon={<NorthEastIcon sx={{ fontSize: 15 }} />}
-                  onClick={onNewArticle}
-                  sx={{
-                    ml: { sm: "auto" },
-                    color: "#245CD6",
-                    fontWeight: 600,
-                    textTransform: "none",
-                    whiteSpace: "nowrap",
-                  }}
-                >
-                  Postular ahora
-                </Button>
-              )}
-            </Box>
+                {onNewArticle && isCallOpen && (
+                  <Button
+                    size="small"
+                    endIcon={<NorthEastIcon sx={{ fontSize: 15 }} />}
+                    onClick={onNewArticle}
+                    sx={{
+                      ml: { sm: "auto" },
+                      color: "#245CD6",
+                      fontWeight: 600,
+                      textTransform: "none",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    Postular ahora
+                  </Button>
+                )}
+              </Box>
+            )}
           </>
         )}
 
