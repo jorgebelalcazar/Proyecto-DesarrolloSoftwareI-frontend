@@ -280,7 +280,7 @@ export default function AdminDashboard({ conferenciaId = null }) {
         labels: { style: { colors: "#64748b", fontSize: "12px" } },
       },
       grid: { borderColor: "#f1f5f9", strokeDashArray: 4 },
-      legend: { position: "top", horizontalAlign: "right", fontSize: "12px" },
+      legend: { position: "bottom", horizontalAlign: "left", fontSize: "12px" },
       tooltip: {
         y: { formatter: (val) => `${val} usuario(s)` },
       },
@@ -331,7 +331,7 @@ export default function AdminDashboard({ conferenciaId = null }) {
         labels: { style: { colors: "#64748b", fontSize: "12px" } },
       },
       grid: { borderColor: "#f1f5f9", strokeDashArray: 4 },
-      legend: { position: "top", horizontalAlign: "right", fontSize: "12px" },
+      legend: { position: "bottom", horizontalAlign: "left", fontSize: "12px" },
       tooltip: {
         y: { formatter: (val) => `${val} registro(s)` },
       },
