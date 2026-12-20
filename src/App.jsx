@@ -42,6 +42,7 @@ import { fetchArticles } from "./services/articlesService.js";
 import AutomaticAssignmentPanel from "./components/AutomaticAssignmentPanel.jsx";
 import ArbitrationConsolidation from "./components/ArbitrationConsolidation.jsx";
 import CorrectedVersionDeliveryPanel from "./components/CorrectedVersionDeliveryPanel.jsx";
+import AdminDashboard from "./components/AdminDashboard.jsx";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 
@@ -527,6 +528,8 @@ export default function App() {
                         </Grid>
                       </Grid>
 
+                      {hasActiveRole("ADMIN") && <AdminDashboard />}
+                      
                       {/* Directorio unificado de usuarios */}
                       {(hasActiveRole("ADMIN") || hasActiveRole("COMITE")) && (
                         <AdminUsersDirectorySection />
