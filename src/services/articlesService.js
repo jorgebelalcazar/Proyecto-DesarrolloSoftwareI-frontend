@@ -30,50 +30,32 @@ function normalizarEstadoFiltro(estado) {
 
 /** Queries the catalog using the same names reflected in the browser URL. */
 export async function fetchArticles(filters = {}) {
-  const params = new URLSearchParams();
+  const params = {};
 
   if (filters.linea) {
-    const lineaId = await resolverIdLineaTematica(filters.linea);
-    params.append("linea_tematica", lineaId);
+    params.linea_tematica = await resolverIdLineaTematica(filters.linea);
   }
   if (filters.estado) {
-    params.append("estado", normalizarEstadoFiltro(filters.estado));
+    params.estado = normalizarEstadoFiltro(filters.estado);
   }
   if (filters.texto) {
-    params.append("search", filters.texto);
+    params.search = filters.texto;
   }
 
-  const query = params.toString();
-  const url = `${API_BASE_URL}/api/articulos/${query ? `?${query}` : ""}`;
-
-  const response = await fetch(url, {
-    method: "GET",
-    headers: getAuthHeaders("COMITE"),
+  const { data } = await apiClient.get(ARTICLES_ENDPOINT, {
+    params,
+    headers: { "X-Rol-Activo": "COMITE" },
   });
 
-  if (!response.ok) {
-    throw new Error("Error al consultar el catálogo de artículos.");
-  }
-
-  const data = await response.json();
   return Array.isArray(data) ? data : data.results || [];
 }
 
 export async function disableArticle(articleId, motivo) {
-  const response = await apiClient.patch(`${ARTICLES_ENDPOINT}${articleId}/deshabilitar/`, { motivo });
+  const response = await apiClient.patch(
+    `${ARTICLES_ENDPOINT}${articleId}/deshabilitar/`,
+    { motivo }
+  );
   return response.data;
-}
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
-
-function getAuthHeaders(activeRole = "COMITE") {
-  const token =
-    localStorage.getItem("access_token") || localStorage.getItem("access");
-  return {
-    "Content-Type": "application/json",
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    ...(activeRole ? { "X-Rol-Activo": activeRole } : {}),
-  };
 }
 
 /**
@@ -81,29 +63,24 @@ function getAuthHeaders(activeRole = "COMITE") {
  * PUT /api/articulos/{id}/evaluadores/
  */
 export async function assignArticleEvaluators(articuloId, evaluadoresIds) {
-  const response = await fetch(
-    `${API_BASE_URL}/api/articulos/${articuloId}/evaluadores/`,
-    {
-      method: "PUT",
-      headers: getAuthHeaders("COMITE"),
-      body: JSON.stringify({ evaluadores: evaluadoresIds }),
-    }
-  );
-
-  const data = await response.json().catch(() => ({}));
-
-  if (!response.ok) {
+  try {
+    const { data } = await apiClient.put(
+      `${ARTICLES_ENDPOINT}${articuloId}/evaluadores/`,
+      { evaluadores: evaluadoresIds },
+      { headers: { "X-Rol-Activo": "COMITE" } }
+    );
+    return data;
+  } catch (err) {
+    const data = err.response?.data || {};
     const errorMessage =
       data?.detail ||
       data?.non_field_errors?.[0] ||
       data?.evaluadores?.[0] ||
       "No se pudo asignar la terna de evaluadores.";
     const error = new Error(errorMessage);
-    error.response = { status: response.status, data };
+    error.response = err.response;
     throw error;
   }
-
-  return data;
 }
 
 /**
@@ -111,15 +88,10 @@ export async function assignArticleEvaluators(articuloId, evaluadoresIds) {
  * y conteo de artículos asignados para poblar el Autocomplete del modal.
  */
 export async function fetchCommitteeEvaluators() {
-  const response = await fetch(`${API_BASE_URL}/api/usuarios/?rol=COMITE`, {
-    method: "GET",
-    headers: getAuthHeaders("COMITE"),
+  const { data } = await apiClient.get("/api/usuarios/", {
+    params: { rol: "COMITE" },
+    headers: { "X-Rol-Activo": "COMITE" },
   });
-
-  const data = await response.json().catch(() => []);
-  if (!response.ok) {
-    throw new Error("No se pudo cargar la lista de evaluadores del Comité.");
-  }
 
   const lista = Array.isArray(data) ? data : data.results || [];
   return lista.filter((u) => u.activo !== false);
@@ -129,20 +101,19 @@ let lineasCache = null;
 
 async function resolverIdLineaTematica(nombreLinea) {
   if (!nombreLinea) return "";
-  // Si ya viene como número o ID numérico en string, devolverlo tal cual
   if (!Number.isNaN(Number(nombreLinea))) return String(nombreLinea);
 
   if (!lineasCache) {
-    const res = await fetch(`${API_BASE_URL}/api/lineas-tematicas/`, {
-      method: "GET",
-      headers: getAuthHeaders("COMITE"),
-    });
-    if (res.ok) {
-      const data = await res.json();
+    try {
+      const { data } = await apiClient.get("/api/lineas-tematicas/", {
+        headers: { "X-Rol-Activo": "COMITE" },
+      });
       const lista = Array.isArray(data) ? data : data.results || [];
       lineasCache = new Map(
         lista.map((item) => [item.nombre.trim().toLowerCase(), String(item.id)])
       );
+    } catch {
+      return nombreLinea;
     }
   }
 

@@ -286,8 +286,9 @@ export default function ConferenceRubricEditor({
         justifyContent="space-between"
         alignItems={{ xs: "flex-start", sm: "center" }}
         spacing={1.5}
+        sx={{ width: "100%" }}
       >
-        <Stack direction="row" spacing={1.5} alignItems="center">
+        <Stack direction="row" spacing={1.5} alignItems="center" sx={{ flex: 1 }}>
           <Box
             sx={{
               width: 40,
@@ -332,6 +333,8 @@ export default function ConferenceRubricEditor({
             fontFamily: FONT_FAMILY,
             fontWeight: 700,
             fontSize: "0.8rem",
+            flexShrink: 0,
+            ml: { sm: "auto" },
             bgcolor: totalScore === 100 ? "#dcfce7" : "#eff6ff",
             color: totalScore === 100 ? "#166534" : "#245CD6",
             border: "1px solid",

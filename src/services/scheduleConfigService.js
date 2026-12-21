@@ -31,6 +31,6 @@ export async function getWeeklySchedule() {
 }
 
 export async function saveWeeklySchedule(schedulePayload) {
-  const response = await apiClient.put(SCHEDULE_ENDPOINT, formattedColombiaPayload);
+  const response = await apiClient.put(SCHEDULE_ENDPOINT, schedulePayload);
   return response.data;
 }

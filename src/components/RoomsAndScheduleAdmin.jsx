@@ -261,7 +261,7 @@ export default function RoomsAndScheduleAdmin() {
 
     setSavingSchedule(true);
     try {
-      await saveWeeklySchedule(payloadColombia).catch(() => null);
+      await saveWeeklySchedule(payloadColombia);
       const formattedDisplay = dayjs()
         .tz(COLOMBIA_TIMEZONE)
         .format("DD/MM/YYYY HH:mm:ss [COT]");
@@ -269,8 +269,11 @@ export default function RoomsAndScheduleAdmin() {
       setToastMessage(
         `Jornada semanal guardada en hora Colombia (${formattedDisplay}).`
       );
-    } catch {
-      setScheduleError("Ocurrió un error al guardar la jornada semanal.");
+    } catch (error) {
+      setScheduleError(
+        error?.response?.data?.detail ||
+          "Ocurrió un error al guardar la jornada semanal."
+      );
     } finally {
       setSavingSchedule(false);
     }

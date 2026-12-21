@@ -39,8 +39,9 @@ function normalizeUser(rawUser) {
 
 function loadStoredSession() {
   try {
+    const token = localStorage.getItem("access_token");
     const raw = localStorage.getItem(SESSION_STORAGE_KEY);
-    if (!raw) return EMPTY_SESSION;
+    if (!token || !raw) return EMPTY_SESSION;
 
     const parsed = JSON.parse(raw);
     const user = normalizeUser(parsed?.user);
@@ -83,6 +84,14 @@ export function AuthProvider({ children }) {
     if (session.activeRole) {
       setActiveRoleService(session.activeRole);
     }
+
+    const handleUnauthorized = () => {
+      saveStoredSession(EMPTY_SESSION);
+      setSession(EMPTY_SESSION);
+    };
+
+    window.addEventListener("auth:unauthorized", handleUnauthorized);
+    return () => window.removeEventListener("auth:unauthorized", handleUnauthorized);
   }, []); // Solo al montar
 
   const startSession = useCallback((payload = {}) => {

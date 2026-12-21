@@ -65,10 +65,6 @@ function filtersFromSearchParams(searchParams) {
   };
 }
 
-function activeFilterCount(filters) {
-  return Object.values(filters).filter((value) => value.trim()).length;
-}
-
 function normalizeArticle(article) {
   const rawLinea = article.linea_tematica ?? article.linea;
   const lineaTexto =
@@ -116,14 +112,6 @@ export default function ArticlesCatalog({ fetchArticles, onViewVerdict }) {
   const [toastMsg, setToastMsg] = useState("");
 
   const search = async (filters) => {
-    const count = activeFilterCount(filters);
-    if (count < 2) {
-      setArticles([]);
-      setSearched(false);
-      setError("Selecciona al menos dos filtros para consultar el catálogo.");
-      return;
-    }
-
     setError("");
     setLoading(true);
     setSearched(true);
@@ -145,12 +133,6 @@ export default function ArticlesCatalog({ fetchArticles, onViewVerdict }) {
       estado: draftFilters.estado,
       texto: draftFilters.texto.trim(),
     };
-    if (activeFilterCount(cleanFilters) < 2) {
-      setArticles([]);
-      setSearched(false);
-      setError("Selecciona al menos dos filtros para consultar el catálogo.");
-      return;
-    }
 
     setSearchParams(
       Object.fromEntries(Object.entries(cleanFilters).filter(([, value]) => value))
@@ -221,7 +203,7 @@ export default function ArticlesCatalog({ fetchArticles, onViewVerdict }) {
             variant="body2"
             sx={{ fontFamily: FONT_FAMILY, color: "#64748b", mt: 0.5 }}
           >
-            Usa al menos dos filtros para consultar las recepciones del evento y gestionar jurados.
+            Consulta las recepciones del evento usando filtros opcionales y gestiona la asignación de jurados.
           </Typography>
         </Box>
 
