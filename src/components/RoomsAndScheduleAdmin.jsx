@@ -139,6 +139,12 @@ export default function RoomsAndScheduleAdmin() {
     };
   }, []);
 
+  const handleNewRoomChange = (field) => (event) => {
+    const value = event.target.value;
+    setNewRoom((prev) => ({ ...prev, [field]: value }));
+    if (roomError) setRoomError("");
+  };
+
   const handleAddRoom = async (event) => {
     event.preventDefault();
     setRoomError("");
@@ -279,6 +285,180 @@ export default function RoomsAndScheduleAdmin() {
     }
   };
 
+  // Memoizado para que escribir en el formulario de salas no re-renderice los 10 TimePicker
+  const scheduleTableElement = useMemo(
+    () => (
+      <TableContainer
+        component={Paper}
+        elevation={0}
+        sx={{ borderRadius: 2, border: "1px solid #e2e8f0" }}
+      >
+        <Table size="small" aria-label="Configuración de jornada lunes a viernes">
+          <TableHead sx={{ bgcolor: "#f8fafc" }}>
+            <TableRow>
+              <TableCell sx={{ fontFamily: FONT_FAMILY, fontWeight: 700, fontSize: "0.72rem", color: "#64748b", textTransform: "uppercase" }}>
+                Día
+              </TableCell>
+              <TableCell sx={{ fontFamily: FONT_FAMILY, fontWeight: 700, fontSize: "0.72rem", color: "#64748b", textTransform: "uppercase" }}>
+                Hora inicio (COT)
+              </TableCell>
+              <TableCell sx={{ fontFamily: FONT_FAMILY, fontWeight: 700, fontSize: "0.72rem", color: "#64748b", textTransform: "uppercase" }}>
+                Hora fin (COT)
+              </TableCell>
+              <TableCell sx={{ fontFamily: FONT_FAMILY, fontWeight: 700, fontSize: "0.72rem", color: "#64748b", textTransform: "uppercase" }}>
+                Duración
+              </TableCell>
+              <TableCell align="center" sx={{ fontFamily: FONT_FAMILY, fontWeight: 700, fontSize: "0.72rem", color: "#64748b", textTransform: "uppercase" }}>
+                Franjas
+              </TableCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {schedule.map((day) => {
+              const dayError = zodScheduleValidation.errorsByDay[day.dia];
+              const slots =
+                day.activo && !dayError
+                  ? calculateSlotCount(
+                      day.hora_inicio,
+                      day.hora_fin,
+                      day.duracion_bloque
+                    )
+                  : 0;
+
+              return (
+                <TableRow
+                  key={day.dia}
+                  sx={{
+                    bgcolor: day.activo ? "inherit" : "#f8fafc",
+                    opacity: day.activo ? 1 : 0.65,
+                  }}
+                >
+                  <TableCell sx={{ minWidth: 130 }}>
+                    <Stack direction="row" alignItems="center" spacing={0.5}>
+                      <Switch
+                        size="small"
+                        checked={day.activo}
+                        onChange={() => handleToggleDay(day.dia)}
+                        inputProps={{ "aria-label": `Habilitar ${day.label}` }}
+                        sx={{
+                          "& .MuiSwitch-switchBase.Mui-checked": { color: "#245CD6" },
+                          "& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track": { bgcolor: "#245CD6" },
+                        }}
+                      />
+                      <Typography variant="body2" sx={{ fontFamily: FONT_FAMILY, fontWeight: 600, color: "#0f172a" }}>
+                        {day.label}
+                      </Typography>
+                    </Stack>
+                    {dayError && (
+                      <Typography
+                        variant="caption"
+                        color="error"
+                        display="block"
+                        sx={{ pl: 1, lineHeight: 1.2 }}
+                      >
+                        {dayError}
+                      </Typography>
+                    )}
+                  </TableCell>
+
+                  <TableCell sx={{ minWidth: 120 }}>
+                    <TimePicker
+                      ampm={false}
+                      timezone={COLOMBIA_TIMEZONE}
+                      disabled={!day.activo}
+                      value={parseTimeInColombia(day.hora_inicio)}
+                      onChange={(val) =>
+                        handleTimeChange(day.dia, "hora_inicio", val)
+                      }
+                      slotProps={{
+                        textField: {
+                          size: "small",
+                          error: Boolean(dayError),
+                          sx: inputSx,
+                          inputProps: {
+                            "aria-label": `Hora inicio ${day.label}`,
+                          },
+                        },
+                      }}
+                    />
+                  </TableCell>
+
+                  <TableCell sx={{ minWidth: 120 }}>
+                    <TimePicker
+                      ampm={false}
+                      timezone={COLOMBIA_TIMEZONE}
+                      disabled={!day.activo}
+                      value={parseTimeInColombia(day.hora_fin)}
+                      onChange={(val) =>
+                        handleTimeChange(day.dia, "hora_fin", val)
+                      }
+                      slotProps={{
+                        textField: {
+                          size: "small",
+                          error: Boolean(dayError),
+                          sx: inputSx,
+                          inputProps: {
+                            "aria-label": `Hora fin ${day.label}`,
+                          },
+                        },
+                      }}
+                    />
+                  </TableCell>
+
+                  <TableCell sx={{ minWidth: 100 }}>
+                    <TextField
+                      select
+                      size="small"
+                      disabled={!day.activo}
+                      value={day.duracion_bloque}
+                      onChange={(e) =>
+                        handleDurationChange(day.dia, e.target.value)
+                      }
+                      sx={inputSx}
+                      inputProps={{
+                        "aria-label": `Duración de bloque ${day.label}`,
+                      }}
+                    >
+                      <MenuItem value={15}>15 min</MenuItem>
+                      <MenuItem value={20}>20 min</MenuItem>
+                      <MenuItem value={30}>30 min</MenuItem>
+                      <MenuItem value={45}>45 min</MenuItem>
+                    </TextField>
+                  </TableCell>
+
+                  <TableCell align="center">
+                    <Chip
+                      label={day.activo ? slots : "Cerrado"}
+                      size="small"
+                      sx={{
+                        fontFamily: FONT_FAMILY,
+                        fontWeight: 600,
+                        bgcolor: day.activo
+                          ? dayError
+                            ? "#fee2e2"
+                            : "#dcfce7"
+                          : "#f1f5f9",
+                        color: day.activo
+                          ? dayError
+                            ? "#991b1b"
+                            : "#166534"
+                          : "#64748b",
+                      }}
+                    />
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+      </TableContainer>
+    ),
+    [schedule, zodScheduleValidation.errorsByDay]
+  );
+
+  // Memoizado para que tampoco se re-renderice al escribir en los campos de sala
+  const agendaPanelElement = useMemo(() => <IntelligentAgendaPanel />, []);
+
   return (
     <LocalizationProvider dateAdapter={AdapterDayjs} adapterLocale="es">
       <Box sx={{ bgcolor: "#f8fafc", minHeight: "calc(100dvh - 68px)", py: 4 }}>
@@ -402,9 +582,7 @@ export default function RoomsAndScheduleAdmin() {
                             label="Nombre de la sala"
                             placeholder="Ej. Auditorio Central / Sala Virtual 1"
                             value={newRoom.nombre}
-                            onChange={(e) =>
-                              setNewRoom((prev) => ({ ...prev, nombre: e.target.value }))
-                            }
+                            onChange={handleNewRoomChange("nombre")}
                             fullWidth
                             sx={inputSx}
                           />
@@ -414,9 +592,7 @@ export default function RoomsAndScheduleAdmin() {
                               type="number"
                               label="Capacidad"
                               value={newRoom.capacidad}
-                              onChange={(e) =>
-                                setNewRoom((prev) => ({ ...prev, capacidad: e.target.value }))
-                              }
+                              onChange={handleNewRoomChange("capacidad")}
                               sx={{ width: { xs: "100%", sm: 120 }, flexShrink: 0, ...inputSx }}
                               slotProps={{ htmlInput: { min: 1 } }}
                             />
@@ -425,9 +601,7 @@ export default function RoomsAndScheduleAdmin() {
                               label="Ubicación o enlace"
                               placeholder="Bloque / Enlace Meet"
                               value={newRoom.ubicacion}
-                              onChange={(e) =>
-                                setNewRoom((prev) => ({ ...prev, ubicacion: e.target.value }))
-                              }
+                              onChange={handleNewRoomChange("ubicacion")}
                               fullWidth
                               sx={inputSx}
                             />
@@ -578,170 +752,7 @@ export default function RoomsAndScheduleAdmin() {
                         </Alert>
                       )}
 
-                      <TableContainer
-                        component={Paper}
-                        elevation={0}
-                        sx={{ borderRadius: 2, border: "1px solid #e2e8f0" }}
-                      >
-                        <Table size="small" aria-label="Configuración de jornada lunes a viernes">
-                          <TableHead sx={{ bgcolor: "#f8fafc" }}>
-                            <TableRow>
-                              <TableCell sx={{ fontFamily: FONT_FAMILY, fontWeight: 700, fontSize: "0.72rem", color: "#64748b", textTransform: "uppercase" }}>
-                                Día
-                              </TableCell>
-                              <TableCell sx={{ fontFamily: FONT_FAMILY, fontWeight: 700, fontSize: "0.72rem", color: "#64748b", textTransform: "uppercase" }}>
-                                Hora inicio (COT)
-                              </TableCell>
-                              <TableCell sx={{ fontFamily: FONT_FAMILY, fontWeight: 700, fontSize: "0.72rem", color: "#64748b", textTransform: "uppercase" }}>
-                                Hora fin (COT)
-                              </TableCell>
-                              <TableCell sx={{ fontFamily: FONT_FAMILY, fontWeight: 700, fontSize: "0.72rem", color: "#64748b", textTransform: "uppercase" }}>
-                                Duración
-                              </TableCell>
-                              <TableCell align="center" sx={{ fontFamily: FONT_FAMILY, fontWeight: 700, fontSize: "0.72rem", color: "#64748b", textTransform: "uppercase" }}>
-                                Franjas
-                              </TableCell>
-                            </TableRow>
-                          </TableHead>
-                          <TableBody>
-                            {schedule.map((day) => {
-                              const dayError = zodScheduleValidation.errorsByDay[day.dia];
-                              const slots =
-                                day.activo && !dayError
-                                  ? calculateSlotCount(
-                                      day.hora_inicio,
-                                      day.hora_fin,
-                                      day.duracion_bloque
-                                    )
-                                  : 0;
-
-                              return (
-                                <TableRow
-                                  key={day.dia}
-                                  sx={{
-                                    bgcolor: day.activo ? "inherit" : "#f8fafc",
-                                    opacity: day.activo ? 1 : 0.65,
-                                  }}
-                                >
-                                  <TableCell sx={{ minWidth: 130 }}>
-                                    <Stack direction="row" alignItems="center" spacing={0.5}>
-                                      <Switch
-                                        size="small"
-                                        checked={day.activo}
-                                        onChange={() => handleToggleDay(day.dia)}
-                                        inputProps={{ "aria-label": `Habilitar ${day.label}` }}
-                                        sx={{
-                                          "& .MuiSwitch-switchBase.Mui-checked": { color: "#245CD6" },
-                                          "& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track": { bgcolor: "#245CD6" },
-                                        }}
-                                      />
-                                      <Typography variant="body2" sx={{ fontFamily: FONT_FAMILY, fontWeight: 600, color: "#0f172a" }}>
-                                        {day.label}
-                                      </Typography>
-                                    </Stack>
-                                    {dayError && (
-                                      <Typography
-                                        variant="caption"
-                                        color="error"
-                                        display="block"
-                                        sx={{ pl: 1, lineHeight: 1.2 }}
-                                      >
-                                        {dayError}
-                                      </Typography>
-                                    )}
-                                  </TableCell>
-
-                                  <TableCell sx={{ minWidth: 120 }}>
-                                    <TimePicker
-                                      ampm={false}
-                                      timezone={COLOMBIA_TIMEZONE}
-                                      disabled={!day.activo}
-                                      value={parseTimeInColombia(day.hora_inicio)}
-                                      onChange={(val) =>
-                                        handleTimeChange(day.dia, "hora_inicio", val)
-                                      }
-                                      slotProps={{
-                                        textField: {
-                                          size: "small",
-                                          error: Boolean(dayError),
-                                          sx: inputSx,
-                                          inputProps: {
-                                            "aria-label": `Hora inicio ${day.label}`,
-                                          },
-                                        },
-                                      }}
-                                    />
-                                  </TableCell>
-
-                                  <TableCell sx={{ minWidth: 120 }}>
-                                    <TimePicker
-                                      ampm={false}
-                                      timezone={COLOMBIA_TIMEZONE}
-                                      disabled={!day.activo}
-                                      value={parseTimeInColombia(day.hora_fin)}
-                                      onChange={(val) =>
-                                        handleTimeChange(day.dia, "hora_fin", val)
-                                      }
-                                      slotProps={{
-                                        textField: {
-                                          size: "small",
-                                          error: Boolean(dayError),
-                                          sx: inputSx,
-                                          inputProps: {
-                                            "aria-label": `Hora fin ${day.label}`,
-                                          },
-                                        },
-                                      }}
-                                    />
-                                  </TableCell>
-
-                                  <TableCell sx={{ minWidth: 100 }}>
-                                    <TextField
-                                      select
-                                      size="small"
-                                      disabled={!day.activo}
-                                      value={day.duracion_bloque}
-                                      onChange={(e) =>
-                                        handleDurationChange(day.dia, e.target.value)
-                                      }
-                                      sx={inputSx}
-                                      inputProps={{
-                                        "aria-label": `Duración de bloque ${day.label}`,
-                                      }}
-                                    >
-                                      <MenuItem value={15}>15 min</MenuItem>
-                                      <MenuItem value={20}>20 min</MenuItem>
-                                      <MenuItem value={30}>30 min</MenuItem>
-                                      <MenuItem value={45}>45 min</MenuItem>
-                                    </TextField>
-                                  </TableCell>
-
-                                  <TableCell align="center">
-                                    <Chip
-                                      label={day.activo ? slots : "Cerrado"}
-                                      size="small"
-                                      sx={{
-                                        fontFamily: FONT_FAMILY,
-                                        fontWeight: 600,
-                                        bgcolor: day.activo
-                                          ? dayError
-                                            ? "#fee2e2"
-                                            : "#dcfce7"
-                                          : "#f1f5f9",
-                                        color: day.activo
-                                          ? dayError
-                                            ? "#991b1b"
-                                            : "#166534"
-                                          : "#64748b",
-                                      }}
-                                    />
-                                  </TableCell>
-                                </TableRow>
-                              );
-                            })}
-                          </TableBody>
-                        </Table>
-                      </TableContainer>
+                      {scheduleTableElement}
 
                       <Box
                         sx={{
@@ -778,7 +789,7 @@ export default function RoomsAndScheduleAdmin() {
               </Grid>
             </Grid>
 
-            <IntelligentAgendaPanel />
+            {agendaPanelElement}
 
             {/* Pie de página */}
             <Box sx={{ mt: 2, pt: 2.5, borderTop: "1px solid #e2e8f0" }}>
