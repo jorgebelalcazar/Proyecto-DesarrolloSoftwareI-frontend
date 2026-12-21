@@ -27,8 +27,10 @@ export function setActiveRole(role) {
   activeRole = role || null;
 
   if (activeRole) {
+    localStorage.setItem("active_role", activeRole);
     apiClient.defaults.headers.common["X-Rol-Activo"] = activeRole;
   } else {
+    localStorage.removeItem("active_role");
     delete apiClient.defaults.headers.common["X-Rol-Activo"];
   }
 }
@@ -66,6 +68,7 @@ export function clearClientAuthState() {
   localStorage.removeItem("refresh_token");
   localStorage.removeItem("active_role");
   localStorage.removeItem("user");
+  localStorage.removeItem("nexo_auth_session");
 
   // 2. Reinicio de variables en memoria y cabeceras globales de Axios
   setAccessToken(null);
@@ -73,20 +76,26 @@ export function clearClientAuthState() {
   delete apiClient.defaults.headers.common.Authorization;
   delete apiClient.defaults.headers.common["X-Rol-Activo"];
   delete axios.defaults.headers.common.Authorization;
+
+  // 3. Avisar a AuthContext que la sesión expiró o fue limpiada
+  window.dispatchEvent(new Event("auth:unauthorized"));
 }
 
-// Interceptor de petición: sincroniza token y rol en cada request saliente
+// Interceptor de petición: sincroniza token desde localStorage y rol en cada request saliente
 apiClient.interceptors.request.use(
   (config) => {
-    const token = accessToken || localStorage.getItem("access_token");
+    const token = localStorage.getItem("access_token");
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
+    } else {
+      delete config.headers.Authorization;
+      delete apiClient.defaults.headers.common.Authorization;
     }
+
     const role = activeRole || localStorage.getItem("active_role");
-    if (role) {
-      config.headers["X-Rol-Activo"] = role;
-    }
-    const isAuthRoute = config.url?.includes("/auth/login") || config.url?.includes("/auth/register");
+    const isAuthRoute =
+      config.url?.includes("/auth/login") || config.url?.includes("/auth/register");
+
     if (role && !isAuthRoute) {
       config.headers["X-Rol-Activo"] = role;
     } else {
@@ -102,7 +111,8 @@ apiClient.interceptors.request.use(
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    const isLoginRequest = error.config?.url?.includes("/auth/login");
+    if (error.response?.status === 401 && !isLoginRequest) {
       clearClientAuthState();
     }
     return Promise.reject(error);
@@ -153,9 +163,6 @@ export async function login({ email, password, captchaToken }) {
   const initialRole = data.active_role || data.rol_activo || roles[0] || null;
 
   setActiveRole(initialRole);
-  if (initialRole) {
-    localStorage.setItem("active_role", initialRole);
-  }
 
   return { user, roles, activeRole: initialRole };
 }
@@ -172,7 +179,6 @@ export async function logoutUser() {
   }
 }
 
-// Alias exportado por compatibilidad si algún componente de tu compañero llama a logout()
 export const logout = logoutUser;
 
 export function getErrorMessage(error) {

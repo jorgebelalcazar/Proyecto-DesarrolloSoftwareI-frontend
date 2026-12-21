@@ -20,6 +20,7 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
+import CalendarTodayOutlinedIcon from "@mui/icons-material/CalendarTodayOutlined";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import EventAvailableOutlinedIcon from "@mui/icons-material/EventAvailableOutlined";
 import FilterAltOutlinedIcon from "@mui/icons-material/FilterAltOutlined";
@@ -529,9 +530,20 @@ export default function GeneralAgendaPage() {
                           />
                         </Stack>
                         <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
-                          <Typography variant="caption" sx={{ fontFamily: FONT_FAMILY, color: "#64748b" }}>
-                            {formatDate(session.date)}
-                          </Typography>
+                          {session.date && (
+                            <Chip
+                              icon={<CalendarTodayOutlinedIcon sx={{ fontSize: "14px !important" }} />}
+                              label={formatDate(session.date)}
+                              size="small"
+                              variant="outlined"
+                              sx={{
+                                fontFamily: FONT_FAMILY,
+                                fontWeight: 500,
+                                borderColor: "#cbd5e1",
+                                color: "#475569",
+                              }}
+                            />
+                          )}
                           <Chip
                             icon={<ScheduleOutlinedIcon sx={{ fontSize: "15px !important" }} />}
                             label={`${(session.start || "--:--").slice(0, 5)}–${(session.end || "--:--").slice(0, 5)}`}
