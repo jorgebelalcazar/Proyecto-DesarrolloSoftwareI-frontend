@@ -2,8 +2,9 @@ import { apiClient } from "./authService";
 
 const GENERATE_AGENDA_ENDPOINT =
   import.meta.env.VITE_GENERATE_AGENDA_ENDPOINT || "/api/agenda/generar-ia/";
+// Ruta del back-end: PATCH /api/agenda/publicar/ (HU-38).
 const PUBLISH_AGENDA_ENDPOINT =
-  import.meta.env.VITE_PUBLICAR_AGENDA_ENDPOINT || "/publicar-agenda/";
+  import.meta.env.VITE_PUBLICAR_AGENDA_ENDPOINT || "/api/agenda/publicar/";
 
 export async function generateIntelligentAgenda() {
   const response = await apiClient.post(GENERATE_AGENDA_ENDPOINT, {});

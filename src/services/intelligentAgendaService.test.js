@@ -11,7 +11,7 @@ describe("servicio de publicación de agenda", () => {
     apiClient.patch.mockResolvedValue({ data: {} });
     await publishAgenda();
     expect(apiClient.patch).toHaveBeenCalledOnce();
-    expect(apiClient.patch).toHaveBeenCalledWith("/publicar-agenda/", undefined, {
+    expect(apiClient.patch).toHaveBeenCalledWith("/api/agenda/publicar/", undefined, {
       headers: { "X-Rol-Activo": "COMITE" },
     });
   });
