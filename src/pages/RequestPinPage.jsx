@@ -164,15 +164,15 @@ export default function RequestPinPage({ navigate }) {
             <Stack spacing={3}>
               {/* Indicador de pasos */}
               <Box
-                aria-label="Paso 1 de 2"
+                aria-label="Paso 1 de 3"
                 sx={{
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "space-between",
-                  gap: 2,
+                  gap: { xs: 1, sm: 1.5 },
                 }}
               >
-                <Stack direction="row" spacing={1} alignItems="center">
+                <Stack direction="row" spacing={0.75} alignItems="center" sx={{ flexShrink: 0 }}>
                   <Box
                     sx={{
                       width: 24,
@@ -196,16 +196,17 @@ export default function RequestPinPage({ navigate }) {
                       fontFamily: FONT_FAMILY,
                       fontWeight: 700,
                       color: "#245CD6",
-                      fontSize: "0.7rem",
+                      fontSize: "0.68rem",
+                      whiteSpace: "nowrap",
                     }}
                   >
-                    SOLICITAR CÓDIGO
+                    SOLICITAR
                   </Typography>
                 </Stack>
 
                 <Box sx={{ flexGrow: 1, height: "1px", bgcolor: "#e2e8f0" }} />
 
-                <Stack direction="row" spacing={1} alignItems="center">
+                <Stack direction="row" spacing={0.75} alignItems="center" sx={{ flexShrink: 0 }}>
                   <Box
                     sx={{
                       width: 24,
@@ -229,10 +230,45 @@ export default function RequestPinPage({ navigate }) {
                       fontFamily: FONT_FAMILY,
                       fontWeight: 600,
                       color: "#94a3b8",
-                      fontSize: "0.7rem",
+                      fontSize: "0.68rem",
+                      whiteSpace: "nowrap",
                     }}
                   >
-                    VERIFICAR CÓDIGO
+                    VERIFICAR
+                  </Typography>
+                </Stack>
+
+                <Box sx={{ flexGrow: 1, height: "1px", bgcolor: "#e2e8f0" }} />
+
+                <Stack direction="row" spacing={0.75} alignItems="center" sx={{ flexShrink: 0 }}>
+                  <Box
+                    sx={{
+                      width: 24,
+                      height: 24,
+                      borderRadius: "50%",
+                      bgcolor: "#f1f5f9",
+                      color: "#64748b",
+                      fontFamily: FONT_FAMILY,
+                      fontSize: "0.75rem",
+                      fontWeight: 700,
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                    }}
+                  >
+                    3
+                  </Box>
+                  <Typography
+                    variant="caption"
+                    sx={{
+                      fontFamily: FONT_FAMILY,
+                      fontWeight: 600,
+                      color: "#94a3b8",
+                      fontSize: "0.68rem",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    NUEVA CLAVE
                   </Typography>
                 </Stack>
               </Box>
