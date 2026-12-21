@@ -8,7 +8,6 @@ import {
   Collapse,
   Container,
   Divider,
-  Grid,
   IconButton,
   InputAdornment,
   Paper,
@@ -35,7 +34,6 @@ import AccessTimeRoundedIcon from "@mui/icons-material/AccessTimeRounded";
 import CheckCircleOutlineRoundedIcon from "@mui/icons-material/CheckCircleOutlineRounded";
 import CancelOutlinedIcon from "@mui/icons-material/CancelOutlined";
 import SendOutlinedIcon from "@mui/icons-material/SendOutlined";
-import CalendarTodayOutlinedIcon from "@mui/icons-material/CalendarTodayOutlined";
 import SchoolOutlinedIcon from "@mui/icons-material/SchoolOutlined";
 import NorthEastIcon from "@mui/icons-material/NorthEast";
 import SortIcon from "@mui/icons-material/Sort";
@@ -45,6 +43,7 @@ import AssignmentTurnedInIcon from "@mui/icons-material/AssignmentTurnedIn";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import { useAuth } from "../context/AuthContext.jsx";
 import ReplaceInitialPdfDialog from "./ReplaceInitialPdfDialog";
+import AuthorDashboard from "./AuthorDashboard";
 import {
   getActiveCallConfig,
   getArticleVersions,
@@ -99,17 +98,6 @@ function formatShortDate(dateValue) {
   return date.toLocaleDateString("es-CO", {
     day: "2-digit",
     month: "short",
-    year: "numeric",
-  });
-}
-
-function formatLongDate(dateValue) {
-  if (!dateValue) return "";
-  const date = new Date(dateValue);
-  if (Number.isNaN(date.getTime())) return String(dateValue);
-  return date.toLocaleDateString("es-CO", {
-    day: "numeric",
-    month: "long",
     year: "numeric",
   });
 }
@@ -273,41 +261,6 @@ export default function MyArticlesTable({
     };
   }, []);
 
-  // Estadísticas KPI
-  const stats = useMemo(() => {
-    let postulados = 0;
-    let enRevision = 0;
-    let aceptados = 0;
-    let rechazados = 0;
-    let conAval = 0;
-
-    articles.forEach((art) => {
-      const raw = String(art.estado || "").trim().toUpperCase().replace(/\s+/g, "_");
-      if (
-        raw === "CON_AVAL_PRESENTACION" ||
-        raw === "CON_AVAL_PUBLICACION" ||
-        art.tiene_aval
-      ) {
-        conAval += 1;
-      }
-
-      const key = normalizeStatusKey(raw);
-      if (key === "POSTULADO") postulados += 1;
-      else if (key === "EN_REVISION") enRevision += 1;
-      else if (key === "APROBADO" || key === "CON_AVAL") aceptados += 1;
-      else if (key === "RECHAZADO") rechazados += 1;
-    });
-
-    return {
-      total: articles.length,
-      postulados,
-      enRevision,
-      aceptados,
-      rechazados,
-      conAval,
-    };
-  }, [articles]);
-
   const toggleStatusFilter = (statusKey) => {
     setSelectedStatuses((prev) =>
       prev.includes(statusKey)
@@ -371,11 +324,6 @@ export default function MyArticlesTable({
   const firstName = (user?.nombre || "Autor").trim().split(/\s+/)[0];
   const hasActiveFilters =
     Boolean(searchText.trim()) || selectedStatuses.length > 0 || selectedLines.length > 0;
-
-  const rawDeadline =
-    callConfig?.limite_postulacion || callConfig?.fecha_limite_postulacion;
-  const deadlineDate = rawDeadline ? new Date(rawDeadline) : null;
-  const isCallOpen = deadlineDate ? deadlineDate >= new Date() : true;
 
   return (
     <Container maxWidth="xl" sx={{ py: 3.5 }}>
@@ -466,320 +414,7 @@ export default function MyArticlesTable({
           )}
         </Box>
 
-        {/* 4 Tarjetas KPI + Banner de convocatoria (visibles en el Panel de autor) */}
-        {isDashboard && (
-          <>
-            <Grid container spacing={2} sx={{ width: "100%" }}>
-              <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-                <Paper
-                  elevation={0}
-                  sx={{
-                    p: 2.5,
-                    borderRadius: 3,
-                    border: "1px solid #e2e8f0",
-                    bgcolor: "#ffffff",
-                    height: "100%",
-                  }}
-                >
-                  <Box
-                    sx={{
-                      width: "100%",
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                    }}
-                  >
-                    <Typography variant="body2" sx={{ fontWeight: 500, color: "#64748b" }}>
-                      Total postulados
-                    </Typography>
-                    <Box
-                      sx={{
-                        width: 32,
-                        height: 32,
-                        borderRadius: 2,
-                        bgcolor: "#eff6ff",
-                        color: "#245CD6",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                      }}
-                    >
-                      <DescriptionOutlinedIcon fontSize="small" />
-                    </Box>
-                  </Box>
-                  {loading ? (
-                    <>
-                      <Skeleton variant="text" width="35%" height={40} sx={{ my: 1 }} />
-                      <Skeleton variant="text" width="70%" height={18} />
-                    </>
-                  ) : (
-                    <>
-                      <Typography
-                        variant="h4"
-                        sx={{ fontWeight: 700, color: "#0f172a", my: 1.5 }}
-                      >
-                        {stats.total}
-                      </Typography>
-                      <Typography variant="caption" sx={{ color: "#64748b" }}>
-                        {stats.postulados} enviado(s) · {stats.conAval} con aval
-                      </Typography>
-                    </>
-                  )}
-                </Paper>
-              </Grid>
-
-              <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-                <Paper
-                  elevation={0}
-                  sx={{
-                    p: 2.5,
-                    borderRadius: 3,
-                    border: "1px solid #e2e8f0",
-                    bgcolor: "#ffffff",
-                    height: "100%",
-                  }}
-                >
-                  <Box
-                    sx={{
-                      width: "100%",
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                    }}
-                  >
-                    <Typography variant="body2" sx={{ fontWeight: 500, color: "#64748b" }}>
-                      En revisión
-                    </Typography>
-                    <Box
-                      sx={{
-                        width: 32,
-                        height: 32,
-                        borderRadius: 2,
-                        bgcolor: "#fef3c7",
-                        color: "#b45309",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                      }}
-                    >
-                      <AccessTimeRoundedIcon fontSize="small" />
-                    </Box>
-                  </Box>
-                  {loading ? (
-                    <>
-                      <Skeleton variant="text" width="35%" height={40} sx={{ my: 1 }} />
-                      <Skeleton variant="text" width="60%" height={18} />
-                    </>
-                  ) : (
-                    <>
-                      <Typography
-                        variant="h4"
-                        sx={{ fontWeight: 700, color: "#0f172a", my: 1.5 }}
-                      >
-                        {stats.enRevision}
-                      </Typography>
-                      <Typography variant="caption" sx={{ color: "#64748b" }}>
-                        Evaluación en curso
-                      </Typography>
-                    </>
-                  )}
-                </Paper>
-              </Grid>
-
-              <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-                <Paper
-                  elevation={0}
-                  sx={{
-                    p: 2.5,
-                    borderRadius: 3,
-                    border: "1px solid #e2e8f0",
-                    bgcolor: "#ffffff",
-                    height: "100%",
-                  }}
-                >
-                  <Box
-                    sx={{
-                      width: "100%",
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                    }}
-                  >
-                    <Typography variant="body2" sx={{ fontWeight: 500, color: "#64748b" }}>
-                      Aceptados
-                    </Typography>
-                    <Box
-                      sx={{
-                        width: 32,
-                        height: 32,
-                        borderRadius: 2,
-                        bgcolor: "#dcfce7",
-                        color: "#15803d",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                      }}
-                    >
-                      <CheckCircleOutlineRoundedIcon fontSize="small" />
-                    </Box>
-                  </Box>
-                  {loading ? (
-                    <>
-                      <Skeleton variant="text" width="35%" height={40} sx={{ my: 1 }} />
-                      <Skeleton variant="text" width="65%" height={18} />
-                    </>
-                  ) : (
-                    <>
-                      <Typography
-                        variant="h4"
-                        sx={{ fontWeight: 700, color: "#0f172a", my: 1.5 }}
-                      >
-                        {stats.aceptados}
-                      </Typography>
-                      <Typography variant="caption" sx={{ color: "#64748b" }}>
-                        {stats.conAval} cuenta(n) con aval
-                      </Typography>
-                    </>
-                  )}
-                </Paper>
-              </Grid>
-
-              <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-                <Paper
-                  elevation={0}
-                  sx={{
-                    p: 2.5,
-                    borderRadius: 3,
-                    border: "1px solid #e2e8f0",
-                    bgcolor: "#ffffff",
-                    height: "100%",
-                  }}
-                >
-                  <Box
-                    sx={{
-                      width: "100%",
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                    }}
-                  >
-                    <Typography variant="body2" sx={{ fontWeight: 500, color: "#64748b" }}>
-                      Rechazados
-                    </Typography>
-                    <Box
-                      sx={{
-                        width: 32,
-                        height: 32,
-                        borderRadius: 2,
-                        bgcolor: "#fee2e2",
-                        color: "#b91c1c",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                      }}
-                    >
-                      <CancelOutlinedIcon fontSize="small" />
-                    </Box>
-                  </Box>
-                  {loading ? (
-                    <>
-                      <Skeleton variant="text" width="35%" height={40} sx={{ my: 1 }} />
-                      <Skeleton variant="text" width="55%" height={18} />
-                    </>
-                  ) : (
-                    <>
-                      <Typography
-                        variant="h4"
-                        sx={{ fontWeight: 700, color: "#0f172a", my: 1.5 }}
-                      >
-                        {stats.rechazados}
-                      </Typography>
-                      <Typography variant="caption" sx={{ color: "#64748b" }}>
-                        Dictamen disponible
-                      </Typography>
-                    </>
-                  )}
-                </Paper>
-              </Grid>
-            </Grid>
-
-            {/* Banner de convocatoria */}
-            {loading ? (
-              <Skeleton
-                variant="rounded"
-                width="100%"
-                height={68}
-                sx={{ borderRadius: 2.5 }}
-              />
-            ) : (
-              <Box
-                sx={{
-                  width: "100%",
-                  p: 2,
-                  px: 2.5,
-                  borderRadius: 2.5,
-                  bgcolor: isCallOpen ? "#eff6ff" : "#fef3c7",
-                  display: "flex",
-                  flexDirection: { xs: "column", sm: "row" },
-                  alignItems: { xs: "flex-start", sm: "center" },
-                  justifyContent: "space-between",
-                  gap: 1.5,
-                }}
-              >
-                <Stack direction="row" spacing={1.5} alignItems="center">
-                  <CalendarTodayOutlinedIcon
-                    sx={{ color: isCallOpen ? "#245CD6" : "#b45309", fontSize: 20 }}
-                  />
-                  <Box>
-                    <Typography
-                      variant="body2"
-                      sx={{
-                        fontWeight: 700,
-                        color: isCallOpen ? "#1d4ed8" : "#92400e",
-                        lineHeight: 1.25,
-                      }}
-                    >
-                      {isCallOpen
-                        ? "La convocatoria sigue abierta"
-                        : "El plazo de postulación ha finalizado"}
-                    </Typography>
-                    <Typography
-                      variant="caption"
-                      sx={{
-                        color: isCallOpen ? "#245CD6" : "#b45309",
-                        display: "block",
-                        mt: 0.25,
-                      }}
-                    >
-                      {deadlineDate
-                        ? isCallOpen
-                          ? `Envía tu próximo artículo hasta el ${formatLongDate(deadlineDate)}.`
-                          : `La recepción cerró el ${formatLongDate(deadlineDate)}.`
-                        : "Consulta las fechas vigentes de recepción y evaluación en el calendario del evento."}
-                    </Typography>
-                  </Box>
-                </Stack>
-
-                {onNewArticle && isCallOpen && (
-                  <Button
-                    size="small"
-                    endIcon={<NorthEastIcon sx={{ fontSize: 15 }} />}
-                    onClick={onNewArticle}
-                    sx={{
-                      ml: { sm: "auto" },
-                      color: "#245CD6",
-                      fontWeight: 600,
-                      textTransform: "none",
-                      whiteSpace: "nowrap",
-                    }}
-                  >
-                    Postular ahora
-                  </Button>
-                )}
-              </Box>
-            )}
-          </>
-        )}
+        {isDashboard && <AuthorDashboard />}
 
         {error && <Alert severity="error">{error}</Alert>}
         {replaceMessage && <Alert severity="success">{replaceMessage}</Alert>}
