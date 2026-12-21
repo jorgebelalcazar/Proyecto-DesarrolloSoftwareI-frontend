@@ -17,6 +17,7 @@ import ArticleOutlinedIcon from "@mui/icons-material/ArticleOutlined";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import { useAuth } from "../context/AuthContext.jsx";
 import { fetchAdminDashboard } from "../services/dashboardService.js";
+import { buildExportToolbar } from "../utils/chartConfig.js";
 
 const ESTADO_COLORS = {
   POSTULADO: "#2563eb",
@@ -200,7 +201,11 @@ export default function AdminDashboard({ conferenciaId = null }) {
 
   const donutOptions = useMemo(
     () => ({
-      chart: { type: "donut", fontFamily: "inherit" },
+      chart: {
+        type: "donut",
+        toolbar: buildExportToolbar("admin-articulos-por-estado"),
+        fontFamily: "inherit",
+      },
       labels: articulosPorEstado.map((item) => item.etiqueta),
       colors: articulosPorEstado.map(
         (item) => ESTADO_COLORS[item.estado] || "#64748b"
@@ -251,7 +256,11 @@ export default function AdminDashboard({ conferenciaId = null }) {
 
   const rolesOptions = useMemo(
     () => ({
-      chart: { type: "bar", toolbar: { show: false }, fontFamily: "inherit" },
+      chart: {
+        type: "bar",
+        toolbar: buildExportToolbar("usuarios-por-rol"),
+        fontFamily: "inherit",
+      },
       colors: ["#2563eb", "#16a34a"],
       plotOptions: {
         bar: {
@@ -271,7 +280,7 @@ export default function AdminDashboard({ conferenciaId = null }) {
         labels: { style: { colors: "#64748b", fontSize: "12px" } },
       },
       grid: { borderColor: "#f1f5f9", strokeDashArray: 4 },
-      legend: { position: "top", horizontalAlign: "right", fontSize: "12px" },
+      legend: { position: "bottom", horizontalAlign: "left", fontSize: "12px" },
       tooltip: {
         y: { formatter: (val) => `${val} usuario(s)` },
       },
@@ -298,7 +307,11 @@ export default function AdminDashboard({ conferenciaId = null }) {
 
   const actividadOptions = useMemo(
     () => ({
-      chart: { type: "bar", toolbar: { show: false }, fontFamily: "inherit" },
+      chart: {
+        type: "bar",
+        toolbar: buildExportToolbar("actividad-mensual"),
+        fontFamily: "inherit",
+      },
       colors: ["#7c3aed", "#d97706"],
       plotOptions: {
         bar: {
@@ -318,7 +331,7 @@ export default function AdminDashboard({ conferenciaId = null }) {
         labels: { style: { colors: "#64748b", fontSize: "12px" } },
       },
       grid: { borderColor: "#f1f5f9", strokeDashArray: 4 },
-      legend: { position: "top", horizontalAlign: "right", fontSize: "12px" },
+      legend: { position: "bottom", horizontalAlign: "left", fontSize: "12px" },
       tooltip: {
         y: { formatter: (val) => `${val} registro(s)` },
       },

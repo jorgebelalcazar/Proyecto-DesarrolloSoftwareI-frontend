@@ -20,6 +20,7 @@ import PendingActionsOutlinedIcon from "@mui/icons-material/PendingActionsOutlin
 import RefreshIcon from "@mui/icons-material/Refresh";
 import { useAuth } from "../context/AuthContext.jsx";
 import { fetchComiteDashboard } from "../services/dashboardService.js";
+import { buildExportToolbar } from "../utils/chartConfig.js";
 
 const ESTADO_COLORS = {
   POSTULADO: "#2563eb",
@@ -187,7 +188,11 @@ export default function ComiteDashboard({ conferenciaId = null }) {
   );
   const lineasOptions = useMemo(
     () => ({
-      chart: { type: "bar", toolbar: { show: false }, fontFamily: "inherit" },
+      chart: {
+        type: "bar",
+        toolbar: buildExportToolbar("articulos-por-linea-tematica"),
+        fontFamily: "inherit",
+      },
       colors: ["#2563eb"],
       plotOptions: {
         bar: {
@@ -225,7 +230,11 @@ export default function ComiteDashboard({ conferenciaId = null }) {
   );
   const donutOptions = useMemo(
     () => ({
-      chart: { type: "donut", fontFamily: "inherit" },
+      chart: {
+        type: "donut",
+        toolbar: buildExportToolbar("comite-articulos-por-estado"),
+        fontFamily: "inherit",
+      },
       labels: porEstado.map((item) => item.etiqueta),
       colors: porEstado.map((item) => ESTADO_COLORS[item.estado] || "#64748b"),
       legend: { position: "bottom", fontSize: "12px" },
@@ -268,7 +277,11 @@ export default function ComiteDashboard({ conferenciaId = null }) {
   );
   const avanceOptions = useMemo(
     () => ({
-      chart: { type: "bar", toolbar: { show: false }, fontFamily: "inherit" },
+      chart: {
+        type: "bar",
+        toolbar: buildExportToolbar("avance-evaluaciones-por-articulo"),
+        fontFamily: "inherit",
+      },
       colors: ["#0d9488"],
       plotOptions: {
         bar: {
