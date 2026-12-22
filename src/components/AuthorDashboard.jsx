@@ -23,6 +23,7 @@ import VerifiedOutlinedIcon from "@mui/icons-material/VerifiedOutlined";
 import EventOutlinedIcon from "@mui/icons-material/EventOutlined";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import { fetchAuthorDashboard } from "../services/authorDashboardService";
+import DashboardConferenceFilter from "./DashboardConferenceFilter";
 import { buildExportToolbar } from "../utils/chartConfig.js";
 
 dayjs.extend(utc);
@@ -270,6 +271,8 @@ export default function AuthorDashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [refresh, setRefresh] = useState(0);
+  // Edición elegida en el filtro (HU-44); null = todas las ediciones.
+  const [edicion, setEdicion] = useState(null);
 
   const reload = useCallback(() => {
     setLoading(true);
@@ -277,9 +280,15 @@ export default function AuthorDashboard() {
     setRefresh((value) => value + 1);
   }, []);
 
+  const cambiarEdicion = useCallback((valor) => {
+    setLoading(true);
+    setError("");
+    setEdicion(valor);
+  }, []);
+
   useEffect(() => {
     const controller = new AbortController();
-    fetchAuthorDashboard({ signal: controller.signal })
+    fetchAuthorDashboard({ conferenciaId: edicion, signal: controller.signal })
       .then(setData)
       .catch(() => {
         if (!controller.signal.aborted) {
@@ -290,7 +299,7 @@ export default function AuthorDashboard() {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [refresh]);
+  }, [refresh, edicion]);
 
   const statuses = useMemo(
     () => (data?.articulos_por_estado || []).filter((item) => item.total > 0),
@@ -400,30 +409,34 @@ export default function AuthorDashboard() {
             Resumen de tus postulaciones
           </Typography>
           <Typography variant="body2" sx={{ color: "#64748b" }}>
-            Estado actual de tus artículos y próximos plazos de la conferencia.
+            {data?.conferencia
+              ? `Mostrando tus artículos de: ${data.conferencia.nombre}`
+              : "Estado actual de tus artículos y próximos plazos de la conferencia."}
           </Typography>
         </Box>
 
-        <Button
-          variant="outlined"
-          size="small"
-          startIcon={<RefreshIcon fontSize="small" />}
-          onClick={reload}
-          disabled={loading}
-          sx={{
-            ml: { sm: "auto" },
-            height: 36,
-            borderRadius: 2,
-            borderColor: "#e2e8f0",
-            color: "#334155",
-            fontWeight: 600,
-            textTransform: "none",
-            whiteSpace: "nowrap",
-            "&:hover": { borderColor: "#cbd5e1", bgcolor: "#f8fafc" },
-          }}
-        >
-          Actualizar
-        </Button>
+        <Stack direction="row" spacing={1} alignItems="center" sx={{ ml: { sm: "auto" } }}>
+          <DashboardConferenceFilter value={edicion} onChange={cambiarEdicion} disabled={loading} />
+          <Button
+            variant="outlined"
+            size="small"
+            startIcon={<RefreshIcon fontSize="small" />}
+            onClick={reload}
+            disabled={loading}
+            sx={{
+              height: 36,
+              borderRadius: 2,
+              borderColor: "#e2e8f0",
+              color: "#334155",
+              fontWeight: 600,
+              textTransform: "none",
+              whiteSpace: "nowrap",
+              "&:hover": { borderColor: "#cbd5e1", bgcolor: "#f8fafc" },
+            }}
+          >
+            Actualizar
+          </Button>
+        </Stack>
       </Box>
 
       <DeadlineBanner
