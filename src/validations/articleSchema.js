@@ -71,6 +71,30 @@ export function validatePdfFile(file) {
   return null;
 }
 
+/**
+ * Un coautor o firmante del artículo (HU-15). El back-end exige los tres
+ * datos: nombre completo, correo válido y afiliación.
+ */
+export const coautorSchema = z.object({
+  nombre_completo: z
+    .string()
+    .trim()
+    .min(3, "Escribe el nombre completo del coautor (mínimo 3 caracteres).")
+    .max(200, "El nombre no puede superar los 200 caracteres."),
+  correo: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .min(1, "Escribe el correo del coautor.")
+    .email("Escribe un correo válido, por ejemplo nombre@universidad.edu.co.")
+    .max(254, "El correo no puede superar los 254 caracteres."),
+  afiliacion: z
+    .string()
+    .trim()
+    .min(2, "Escribe la afiliación del coautor (universidad o empresa).")
+    .max(200, "La afiliación no puede superar los 200 caracteres."),
+});
+
 export const articleSchema = z.object({
   titulo: z
     .string()
@@ -97,14 +121,12 @@ export const articleSchema = z.object({
     .min(1, "Agrega al menos una palabra clave para indexar el artículo.")
     .max(10, "Puedes agregar máximo 10 palabras clave."),
   coautores: z
-    .array(
-      z
-        .string()
-        .trim()
-        .min(3, "Cada coautor debe tener al menos 3 caracteres.")
-        .max(120, "El nombre/correo del coautor no debe superar los 120 caracteres.")
-    )
+    .array(coautorSchema)
     .max(10, "Puedes registrar máximo 10 coautores.")
+    .refine(
+      (lista) => new Set(lista.map((c) => c.correo)).size === lista.length,
+      "Hay coautores con el mismo correo."
+    )
     .optional()
     .default([]),
 });

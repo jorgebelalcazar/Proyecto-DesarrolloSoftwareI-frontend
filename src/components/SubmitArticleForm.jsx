@@ -30,10 +30,16 @@ import CalendarTodayOutlinedIcon from "@mui/icons-material/CalendarTodayOutlined
 import PdfDropzoneField from "./PdfDropzoneField";
 import {
   articleSchema,
+  coautorSchema,
   countWords,
   MAX_ABSTRACT_WORDS,
   validatePdfFile,
 } from "../validations/articleSchema";
+import {
+  coautoresDelArticulo,
+  coautoresParaEnviar,
+  errorDeCoautores,
+} from "../utils/coautores";
 import {
   createArticleProposal,
   getActiveCallConfig,
@@ -44,6 +50,8 @@ import {
 import { useModificationWindow } from "../hooks/useModificationWindow";
 
 const FONT_FAMILY = "'Inter', system-ui, -apple-system, sans-serif";
+
+const COAUTOR_VACIO = { nombre_completo: "", correo: "", afiliacion: "" };
 
 const LINEAS_TEMATICAS_OFICIALES = [
   { id: 1, nombre: "Sistemas Inteligentes" },
@@ -155,25 +163,6 @@ function normalizeKeywords(rawKeywords) {
   return [];
 }
 
-function normalizeCoauthors(rawCoauthors) {
-  if (Array.isArray(rawCoauthors)) {
-    return rawCoauthors
-      .map((item) =>
-        typeof item === "string"
-          ? item
-          : item?.nombre_completo || item?.nombre || item?.email || ""
-      )
-      .filter(Boolean);
-  }
-  if (typeof rawCoauthors === "string" && rawCoauthors.trim()) {
-    return rawCoauthors
-      .split(",")
-      .map((item) => item.trim())
-      .filter(Boolean);
-  }
-  return [];
-}
-
 function normalizeThematicLineId(rawLine) {
   if (rawLine && typeof rawLine === "object") {
     return rawLine.id ?? "";
@@ -191,7 +180,7 @@ function valoresDelArticulo(articleData) {
     linea_tematica: normalizeThematicLineId(articleData.linea_tematica),
     resumen: articleData.resumen || "",
     palabras_clave: normalizeKeywords(articleData.palabras_clave),
-    coautores: normalizeCoauthors(articleData.coautores),
+    coautores: coautoresDelArticulo(articleData.coautores),
   };
 }
 
@@ -223,7 +212,9 @@ export default function SubmitArticleForm({
   const [callConfigDelBack, setCallConfigDelBack] = useState(null);
   const callConfig = externalCallConfig || callConfigDelBack;
   const [keywordInput, setKeywordInput] = useState("");
-  const [coauthorInput, setCoauthorInput] = useState("");
+  // Coautor que se está escribiendo (HU-15): los tres datos son obligatorios.
+  const [nuevoCoautor, setNuevoCoautor] = useState(COAUTOR_VACIO);
+  const [erroresCoautor, setErroresCoautor] = useState({});
   const [selectedPdf, setSelectedPdf] = useState(null);
   const [pdfError, setPdfError] = useState("");
   const [uploadProgress, setUploadProgress] = useState(null);
@@ -386,36 +377,45 @@ export default function SubmitArticleForm({
     );
   };
 
-  const handleAddCoauthor = (rawValue) => {
-    if (inputsDisabled) return;
-    const clean = rawValue.replace(/,/g, "").trim();
-    if (!clean) return;
+  const cambiarNuevoCoautor = (campo) => (event) => {
+    setNuevoCoautor((actual) => ({ ...actual, [campo]: event.target.value }));
+    setErroresCoautor((actuales) => ({ ...actuales, [campo]: undefined }));
+  };
 
-    const exists = coautores.some(
-      (item) => item.toLowerCase() === clean.toLowerCase()
-    );
-    if (!exists) {
-      setValue("coautores", [...coautores, clean], {
-        shouldValidate: true,
-        shouldDirty: true,
+  // Agrega el coautor a la lista si sus tres datos son válidos y su correo no
+  // está repetido. El orden de la lista es el orden de firma (HU-15).
+  const handleAddCoauthor = () => {
+    if (inputsDisabled) return;
+    const resultado = coautorSchema.safeParse(nuevoCoautor);
+    if (!resultado.success) {
+      const errores = {};
+      resultado.error.issues.forEach((issue) => {
+        const campo = issue.path[0];
+        if (!errores[campo]) errores[campo] = issue.message;
       });
+      setErroresCoautor(errores);
+      return;
     }
-    setCoauthorInput("");
+
+    const coautor = resultado.data;
+    if (coautores.some((item) => item.correo === coautor.correo)) {
+      setErroresCoautor({ correo: "Ese correo ya está en la lista de coautores." });
+      return;
+    }
+
+    setValue("coautores", [...coautores, coautor], {
+      shouldValidate: true,
+      shouldDirty: true,
+    });
+    setNuevoCoautor(COAUTOR_VACIO);
+    setErroresCoautor({});
   };
 
-  const handleCoauthorKeyDown = (event) => {
-    if (inputsDisabled) return;
-    if (event.key === "Enter" || event.key === ",") {
-      event.preventDefault();
-      handleAddCoauthor(coauthorInput);
-    }
-  };
-
-  const handleDeleteCoauthor = (coauthorToDelete) => {
+  const handleDeleteCoauthor = (correo) => {
     if (inputsDisabled) return;
     setValue(
       "coautores",
-      coautores.filter((item) => item !== coauthorToDelete),
+      coautores.filter((item) => item.correo !== correo),
       { shouldValidate: true, shouldDirty: true }
     );
   };
@@ -452,15 +452,7 @@ export default function SubmitArticleForm({
       palabras_clave: Array.isArray(formData.palabras_clave)
         ? formData.palabras_clave.join(", ")
         : formData.palabras_clave,
-      coautores: (formData.coautores || []).map((c) =>
-        typeof c === "string"
-          ? {
-              nombre_completo: c,
-              afiliacion: "Por definir",
-              correo: `${c.toLowerCase().replace(/\s+/g, ".")}@externo.org`,
-            }
-          : c
-      ),
+      coautores: coautoresParaEnviar(formData.coautores),
     };
 
     // Flujo 1: Modo Edición de metadatos (HU-20.3)
@@ -479,7 +471,7 @@ export default function SubmitArticleForm({
           err.response?.data?.resumen?.[0] ||
           err.response?.data?.linea_tematica?.[0] ||
           err.response?.data?.palabras_clave?.[0] ||
-          err.response?.data?.coautores?.[0] ||
+          errorDeCoautores(err.response?.data?.coautores) ||
           "No se pudieron guardar los cambios del artículo.";
 
         if (status === 400 || status === 403) {
@@ -509,7 +501,8 @@ export default function SubmitArticleForm({
       );
       reset();
       setKeywordInput("");
-      setCoauthorInput("");
+      setNuevoCoautor(COAUTOR_VACIO);
+      setErroresCoautor({});
       setSelectedPdf(null);
       setPdfError("");
       setUploadProgress(null);
@@ -519,9 +512,7 @@ export default function SubmitArticleForm({
       const apiDetail =
         err.response?.data?.detail ||
         err.response?.data?.archivo?.[0] ||
-        (typeof err.response?.data?.coautores?.[0] === "string"
-          ? err.response.data.coautores[0]
-          : null) ||
+        errorDeCoautores(err.response?.data?.coautores) ||
         err.response?.data?.titulo?.[0] ||
         err.response?.data?.resumen?.[0] ||
         err.response?.data?.linea_tematica?.[0] ||
@@ -902,28 +893,87 @@ export default function SubmitArticleForm({
                               )}
                             </Box>
 
-                            {/* Coautores */}
+                            {/* Coautores (HU-15): nombre, correo y afiliación de cada firmante */}
                             <Box>
                               <Typography variant="caption" sx={labelSx}>
                                 Coautores (opcional)
                               </Typography>
-                              <TextField
-                                fullWidth
+                              <Typography
+                                variant="caption"
+                                sx={{ display: "block", color: "#64748b", fontFamily: FONT_FAMILY, mb: 1 }}
+                              >
+                                Agrégalos en el orden de firma. El correo sirve para evitar
+                                conflictos de interés al asignar jurados.
+                              </Typography>
+                              <Grid container spacing={1.25}>
+                                <Grid size={{ xs: 12, md: 4 }}>
+                                  <TextField
+                                    fullWidth
+                                    size="small"
+                                    label="Nombre completo"
+                                    id="coautor-nombre"
+                                    disabled={inputsDisabled}
+                                    value={nuevoCoautor.nombre_completo}
+                                    onChange={cambiarNuevoCoautor("nombre_completo")}
+                                    error={Boolean(erroresCoautor.nombre_completo)}
+                                    helperText={erroresCoautor.nombre_completo}
+                                    sx={inputSx}
+                                  />
+                                </Grid>
+                                <Grid size={{ xs: 12, md: 4 }}>
+                                  <TextField
+                                    fullWidth
+                                    size="small"
+                                    type="email"
+                                    label="Correo"
+                                    id="coautor-correo"
+                                    disabled={inputsDisabled}
+                                    value={nuevoCoautor.correo}
+                                    onChange={cambiarNuevoCoautor("correo")}
+                                    error={Boolean(erroresCoautor.correo)}
+                                    helperText={erroresCoautor.correo}
+                                    sx={inputSx}
+                                  />
+                                </Grid>
+                                <Grid size={{ xs: 12, md: 4 }}>
+                                  <TextField
+                                    fullWidth
+                                    size="small"
+                                    label="Afiliación"
+                                    id="coautor-afiliacion"
+                                    disabled={inputsDisabled}
+                                    value={nuevoCoautor.afiliacion}
+                                    onChange={cambiarNuevoCoautor("afiliacion")}
+                                    error={Boolean(erroresCoautor.afiliacion)}
+                                    helperText={erroresCoautor.afiliacion}
+                                    sx={inputSx}
+                                  />
+                                </Grid>
+                              </Grid>
+                              <Button
                                 size="small"
+                                variant="outlined"
+                                onClick={handleAddCoauthor}
                                 disabled={inputsDisabled}
-                                id="articulo-coautores"
-                                placeholder="Escribe el nombre o correo del coautor y presiona Enter o coma (,)"
-                                value={coauthorInput}
-                                onChange={(e) => setCoauthorInput(e.target.value)}
-                                onKeyDown={handleCoauthorKeyDown}
-                                onBlur={() => handleAddCoauthor(coauthorInput)}
-                                error={Boolean(errors.coautores)}
-                                helperText={
-                                  errors.coautores?.message ||
-                                  "Agrega coautores si el trabajo fue elaborado en equipo."
-                                }
-                                sx={inputSx}
-                              />
+                                sx={{
+                                  mt: 1.25,
+                                  fontFamily: FONT_FAMILY,
+                                  textTransform: "none",
+                                  fontWeight: 600,
+                                  borderRadius: 2,
+                                }}
+                              >
+                                Agregar coautor
+                              </Button>
+                              {errors.coautores?.message && (
+                                <Typography
+                                  variant="caption"
+                                  color="error"
+                                  sx={{ display: "block", mt: 0.75, fontFamily: FONT_FAMILY }}
+                                >
+                                  {errors.coautores.message}
+                                </Typography>
+                              )}
 
                               {coautores.length > 0 && (
                                 <Stack
@@ -933,17 +983,17 @@ export default function SubmitArticleForm({
                                   useFlexGap
                                   sx={{ mt: 1.25 }}
                                 >
-                                  {coautores.map((coauthor) => (
+                                  {coautores.map((coautor, indice) => (
                                     <Chip
-                                      key={coauthor}
-                                      label={coauthor}
+                                      key={coautor.correo}
+                                      label={`${indice + 1}. ${coautor.nombre_completo} · ${coautor.correo} · ${coautor.afiliacion}`}
                                       size="small"
                                       variant="outlined"
                                       disabled={inputsDisabled}
                                       onDelete={
                                         inputsDisabled
                                           ? undefined
-                                          : () => handleDeleteCoauthor(coauthor)
+                                          : () => handleDeleteCoauthor(coautor.correo)
                                       }
                                       sx={{
                                         fontFamily: FONT_FAMILY,
