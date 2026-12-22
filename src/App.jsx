@@ -111,8 +111,12 @@ function AuthScreen({ mostrarRegistro, setMostrarRegistro, startSession }) {
 function AdminUsersDirectorySection() {
   const { activeRole, hasActiveRole } = useAuth();
   const [users, setUsers] = useState([]);
-  const [loading, setLoading] = useState(false);
+  // Empieza en true: el directorio se carga apenas se muestra la sección.
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  // Contador de recargas: cada clic en Actualizar (o crear/editar/dar de
+  // baja) lo incrementa y el efecto vuelve a consultar.
+  const [recarga, setRecarga] = useState(0);
   const [editingUser, setEditingUser] = useState(null);
   const [successMessage, setSuccessMessage] = useState("");
   const [filters, setFilters] = useState({
@@ -123,49 +127,60 @@ function AdminUsersDirectorySection() {
 
   const canManageUsers = hasActiveRole(["ADMIN", "COMITE"]);
 
-  const fetchUsers = useCallback(
-    async (signal) => {
-      if (!canManageUsers) return;
+  // Recarga pedida por el usuario. Los estados de "cargando" se cambian aquí,
+  // en el evento, y no dentro del efecto (regla set-state-in-effect de React 19).
+  const fetchUsers = useCallback(() => {
+    setLoading(true);
+    setError("");
+    setRecarga((valor) => valor + 1);
+  }, []);
 
-      setLoading(true);
-      setError("");
+  // Al cambiar un filtro se muestra "cargando" de inmediato; el efecto hace
+  // la consulta con los filtros nuevos.
+  const cambiarFiltros = useCallback((nuevosFiltros) => {
+    setLoading(true);
+    setError("");
+    setFilters(nuevosFiltros);
+  }, []);
 
-      try {
-        const token = localStorage.getItem("access_token");
-        const params = {};
+  // Consulta el directorio cada vez que cambian los filtros, el rol activo o
+  // se pide una recarga. Si llega otra consulta, la anterior se cancela.
+  useEffect(() => {
+    if (!canManageUsers) return undefined;
 
-        if (filters.search.trim()) params.search = filters.search.trim();
-        if (filters.rol !== "TODOS") params.rol = filters.rol;
-        if (filters.activo !== "TODOS") params.estado = filters.activo;
+    const controller = new AbortController();
+    const token = localStorage.getItem("access_token");
+    const params = {};
 
-        const { data } = await axios.get(`${API_URL}/api/usuarios/`, {
-          params,
-          signal,
-          headers: {
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
-            "X-Rol-Activo": activeRole || localStorage.getItem("active_role"),
-          },
-        });
+    if (filters.search.trim()) params.search = filters.search.trim();
+    if (filters.rol !== "TODOS") params.rol = filters.rol;
+    if (filters.activo !== "TODOS") params.estado = filters.activo;
 
+    axios
+      .get(`${API_URL}/api/usuarios/`, {
+        params,
+        signal: controller.signal,
+        headers: {
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          "X-Rol-Activo": activeRole || localStorage.getItem("active_role"),
+        },
+      })
+      .then(({ data }) => {
         setUsers(Array.isArray(data) ? data : data?.results || []);
-      } catch (err) {
+      })
+      .catch((err) => {
         if (axios.isCancel(err) || err.name === "CanceledError") return;
         setError(
           err.response?.data?.detail ||
             "No se pudo cargar el directorio de usuarios."
         );
-      } finally {
-        setLoading(false);
-      }
-    },
-    [activeRole, canManageUsers, filters]
-  );
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
 
-  useEffect(() => {
-    const controller = new AbortController();
-    fetchUsers(controller.signal);
     return () => controller.abort();
-  }, [fetchUsers]);
+  }, [activeRole, canManageUsers, filters, recarga]);
 
   if (!canManageUsers) return null;
 
@@ -176,7 +191,7 @@ function AdminUsersDirectorySection() {
         loading={loading}
         error={error}
         filters={filters}
-        onFiltersChange={setFilters}
+        onFiltersChange={cambiarFiltros}
         onRefresh={() => fetchUsers()}
         onEditUser={(selectedUser) => setEditingUser(selectedUser)}
         onDeactivateUser={async (userId) => {

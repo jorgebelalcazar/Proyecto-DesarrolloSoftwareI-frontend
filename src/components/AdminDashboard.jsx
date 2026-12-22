@@ -154,35 +154,42 @@ export default function AdminDashboard({ conferenciaId = null }) {
   // Edición elegida en el filtro (HU-44); null = todas las ediciones.
   const [edicion, setEdicion] = useState(conferenciaId);
 
-  const loadDashboard = useCallback(
-    async (signal) => {
-      setLoading(true);
-      setError("");
-      try {
-        const res = await fetchAdminDashboard({
-          conferenciaId: edicion,
-          activeRole,
-          signal,
-        });
-        setData(res);
-      } catch (err) {
+  // Contador de recargas: el botón "Actualizar" lo incrementa y el efecto
+  // vuelve a consultar.
+  const [recarga, setRecarga] = useState(0);
+
+  // Los estados de "cargando" se cambian en el evento (clic o filtro) y no
+  // dentro del efecto, como pide la regla set-state-in-effect de React 19.
+  const loadDashboard = useCallback(() => {
+    setLoading(true);
+    setError("");
+    setRecarga((valor) => valor + 1);
+  }, []);
+
+  const cambiarEdicion = useCallback((valor) => {
+    setLoading(true);
+    setError("");
+    setEdicion(valor);
+  }, []);
+
+  // Consulta las métricas al montar, al cambiar la edición o el rol activo,
+  // y en cada recarga. Si llega otra consulta, la anterior se cancela.
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchAdminDashboard({ conferenciaId: edicion, activeRole, signal: controller.signal })
+      .then(setData)
+      .catch((err) => {
         if (err.name === "CanceledError" || err.code === "ERR_CANCELED") return;
         setError(
           err.response?.data?.detail ||
             "No se pudieron cargar las métricas del dashboard de administrador."
         );
-      } finally {
-        setLoading(false);
-      }
-    },
-    [edicion, activeRole]
-  );
-
-  useEffect(() => {
-    const controller = new AbortController();
-    loadDashboard(controller.signal);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
     return () => controller.abort();
-  }, [loadDashboard]);
+  }, [edicion, activeRole, recarga]);
 
   const kpis = data?.kpis || {};
   const activosPct =
@@ -366,7 +373,7 @@ export default function AdminDashboard({ conferenciaId = null }) {
         </Box>
 
         <Stack direction="row" spacing={1} alignItems="center" sx={{ ml: { sm: "auto" } }}>
-          <DashboardConferenceFilter value={edicion} onChange={setEdicion} disabled={loading} />
+          <DashboardConferenceFilter value={edicion} onChange={cambiarEdicion} disabled={loading} />
           <Button
             variant="outlined"
             size="small"
