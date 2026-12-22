@@ -13,8 +13,18 @@ import {
 } from "@mui/material";
 import { articleDisableSchema } from "../validations/articleDisableSchema";
 
-/** Confirmation dialog for the irreversible article-disable request. */
-export default function ArticleDisableDialog({ open, article, onClose, onConfirm, loading = false }) {
+/**
+ * Diálogo de confirmación para deshabilitar un artículo (HU-21, irreversible).
+ * "error" muestra el mensaje del back-end si la deshabilitación falla.
+ */
+export default function ArticleDisableDialog({
+  open,
+  article,
+  onClose,
+  onConfirm,
+  loading = false,
+  error = "",
+}) {
   const {
     register,
     handleSubmit,
@@ -45,6 +55,11 @@ export default function ArticleDisableDialog({ open, article, onClose, onConfirm
         <DialogContentText sx={{ mb: 2 }}>
           {article ? <>Vas a deshabilitar <strong>{article.titulo}</strong>.</> : "Vas a deshabilitar este artículo."} Esta acción es irreversible y retirará el envío de las acciones de gestión.
         </DialogContentText>
+        {error && (
+          <Alert severity="error" sx={{ mb: 2 }}>
+            {error}
+          </Alert>
+        )}
         <Alert severity="warning" sx={{ mb: 2 }}>
           Escribe el motivo de la deshabilitación. Se registrará en el historial del artículo.
         </Alert>

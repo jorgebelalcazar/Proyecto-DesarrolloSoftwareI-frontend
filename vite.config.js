@@ -8,5 +8,8 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: './src/test/setup.js',
     clearMocks: true,
+    // Las pruebas con formularios de MUI escriben letra por letra: en equipos
+    // lentos (o en la CI) pueden pasar de los 5 s por defecto.
+    testTimeout: 20000,
   },
 })

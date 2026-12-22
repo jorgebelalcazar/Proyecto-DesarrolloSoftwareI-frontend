@@ -219,6 +219,11 @@ export default function RoomsAndScheduleAdmin() {
     try {
       // Solo se agrega a la tabla lo que el back-end confirmó que guardó.
       const created = await createRoom(payload);
+      if (!created?.id) {
+        // Respuesta inesperada: no se agrega nada que el back no confirmó.
+        setRoomError("El servidor no confirmó la sala. Recarga la página para ver la lista.");
+        return;
+      }
       setRooms((prev) => [...prev, created]);
       setNewRoom(SALA_VACIA);
       setToastMessage(`Sala "${created.nombre}" agregada correctamente.`);

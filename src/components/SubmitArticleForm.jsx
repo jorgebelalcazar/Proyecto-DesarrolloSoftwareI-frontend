@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-import { useForm, Controller } from "react-hook-form";
+import { useForm, useWatch, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   Alert,
@@ -181,6 +181,29 @@ function normalizeThematicLineId(rawLine) {
   return rawLine ?? "";
 }
 
+const MENSAJE_ARTICULO_BLOQUEADO =
+  "Este artículo está deshabilitado o fuera de la fecha límite de modificación.";
+
+/** Valores del formulario a partir de los datos del artículo (HU-20.3). */
+function valoresDelArticulo(articleData) {
+  return {
+    titulo: articleData.titulo || "",
+    linea_tematica: normalizeThematicLineId(articleData.linea_tematica),
+    resumen: articleData.resumen || "",
+    palabras_clave: normalizeKeywords(articleData.palabras_clave),
+    coautores: normalizeCoauthors(articleData.coautores),
+  };
+}
+
+/** Motivo por el que el artículo no se puede editar, o "" si se puede. */
+function motivoDeBloqueo(articleData) {
+  if (!articleData) return "";
+  const statusUpper = String(articleData.estado || "").toUpperCase();
+  return statusUpper === "DESHABILITADO" || articleData.puede_editar === false
+    ? MENSAJE_ARTICULO_BLOQUEADO
+    : "";
+}
+
 export default function SubmitArticleForm({
   onCancel,
   onSuccess,
@@ -196,7 +219,9 @@ export default function SubmitArticleForm({
   const [thematicLines, setThematicLines] = useState(
     LINEAS_TEMATICAS_OFICIALES
   );
-  const [callConfig, setCallConfig] = useState(externalCallConfig);
+  // Configuración de la convocatoria: la que envía el padre o la del back-end.
+  const [callConfigDelBack, setCallConfigDelBack] = useState(null);
+  const callConfig = externalCallConfig || callConfigDelBack;
   const [keywordInput, setKeywordInput] = useState("");
   const [coauthorInput, setCoauthorInput] = useState("");
   const [selectedPdf, setSelectedPdf] = useState(null);
@@ -205,7 +230,10 @@ export default function SubmitArticleForm({
   const [loadingArticle, setLoadingArticle] = useState(
     Boolean(targetArticleId && !initialArticle)
   );
-  const [editionBlockedReason, setEditionBlockedReason] = useState("");
+  // Bloqueo que informa el back-end (al cargar o al guardar). El del
+  // artículo recibido por props se calcula directamente.
+  const [bloqueoDelBack, setBloqueoDelBack] = useState("");
+  const editionBlockedReason = bloqueoDelBack || motivoDeBloqueo(initialArticle);
   const [serverError, setServerError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
 
@@ -217,7 +245,6 @@ export default function SubmitArticleForm({
   const {
     control,
     handleSubmit,
-    watch,
     setValue,
     reset,
     formState: { errors, isSubmitting, isValid },
@@ -233,9 +260,11 @@ export default function SubmitArticleForm({
     },
   });
 
-  const resumenValue = watch("resumen") || "";
-  const palabrasClave = watch("palabras_clave") || [];
-  const coautores = watch("coautores") || [];
+  // useWatch en vez de watch(): React 19 (React Compiler) puede optimizar
+  // el componente, y solo se vuelve a renderizar cuando cambia ese campo.
+  const resumenValue = useWatch({ control, name: "resumen" }) || "";
+  const palabrasClave = useWatch({ control, name: "palabras_clave" }) || [];
+  const coautores = useWatch({ control, name: "coautores" }) || [];
   const wordCount = countWords(resumenValue);
   const isOverWordLimit = wordCount > MAX_ABSTRACT_WORDS;
 
@@ -261,10 +290,8 @@ export default function SubmitArticleForm({
 
     if (!externalCallConfig) {
       getActiveCallConfig().then((cfg) => {
-        if (active && cfg) setCallConfig(cfg);
+        if (active && cfg) setCallConfigDelBack(cfg);
       });
-    } else {
-      setCallConfig(externalCallConfig);
     }
 
     return () => {
@@ -272,45 +299,36 @@ export default function SubmitArticleForm({
     };
   }, [externalCallConfig]);
 
+  // Al cambiar el artículo a editar se reinician "cargando" y el error
+  // DURANTE el render, comparando con el anterior (patrón de React 19, sin
+  // setState dentro del efecto).
+  const articuloAPedir = isEditMode && !initialArticle ? targetArticleId : null;
+  const [articuloAnterior, setArticuloAnterior] = useState(articuloAPedir);
+  if (articuloAPedir !== articuloAnterior) {
+    setArticuloAnterior(articuloAPedir);
+    setLoadingArticle(Boolean(articuloAPedir));
+    if (articuloAPedir) setServerError("");
+  }
+
   // Precargar metadatos cuando está en modo edición (HU-20.3)
   useEffect(() => {
     if (!isEditMode) return;
-    let active = true;
 
-    const applyArticleToForm = (articleData) => {
-      setLoadedArticle(articleData);
-      reset(
-        {
-          titulo: articleData.titulo || "",
-          linea_tematica: normalizeThematicLineId(articleData.linea_tematica),
-          resumen: articleData.resumen || "",
-          palabras_clave: normalizeKeywords(articleData.palabras_clave),
-          coautores: normalizeCoauthors(articleData.coautores),
-        },
-        { keepDefaultValues: false }
-      );
-
-      const statusUpper = String(articleData.estado || "").toUpperCase();
-      if (statusUpper === "DESHABILITADO" || articleData.puede_editar === false) {
-        setEditionBlockedReason(
-          "Este artículo está deshabilitado o fuera de la fecha límite de modificación."
-        );
-      }
-    };
-
+    // El padre ya envió el artículo: solo se llena el formulario.
     if (initialArticle) {
-      applyArticleToForm(initialArticle);
-      setLoadingArticle(false);
+      reset(valoresDelArticulo(initialArticle), { keepDefaultValues: false });
       return;
     }
 
-    setLoadingArticle(true);
-    setServerError("");
+    let active = true;
 
     getArticleById(targetArticleId)
       .then((data) => {
         if (!active) return;
-        applyArticleToForm(data);
+        setLoadedArticle(data);
+        reset(valoresDelArticulo(data), { keepDefaultValues: false });
+        const motivo = motivoDeBloqueo(data);
+        if (motivo) setBloqueoDelBack(motivo);
       })
       .catch((err) => {
         if (!active) return;
@@ -320,7 +338,7 @@ export default function SubmitArticleForm({
           "No se pudieron cargar los datos del artículo para edición.";
 
         if (status === 400 || status === 403) {
-          setEditionBlockedReason(detail);
+          setBloqueoDelBack(detail);
         } else {
           setServerError(detail);
         }
@@ -465,7 +483,7 @@ export default function SubmitArticleForm({
           "No se pudieron guardar los cambios del artículo.";
 
         if (status === 400 || status === 403) {
-          setEditionBlockedReason(apiDetail);
+          setBloqueoDelBack(apiDetail);
         } else {
           setServerError(apiDetail);
         }

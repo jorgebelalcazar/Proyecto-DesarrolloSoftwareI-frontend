@@ -28,7 +28,8 @@ import MeetingRoomOutlinedIcon from "@mui/icons-material/MeetingRoomOutlined";
 import ScheduleOutlinedIcon from "@mui/icons-material/ScheduleOutlined";
 import NavigateNextRoundedIcon from "@mui/icons-material/NavigateNextRounded";
 import { useAuth } from "../context/AuthContext";
-import { getRooms } from "../services/scheduleConfigService";
+import { getCurrentConference, getRooms } from "../services/scheduleConfigService";
+import { fechaDelDia, opcionesDeFranjas } from "../utils/agendaFechas";
 import { getThematicLines } from "../services/articleService";
 import {
   getGeneralAgenda,
@@ -189,6 +190,26 @@ export default function GeneralAgendaPage() {
   const [savingEdit, setSavingEdit] = useState(false);
   const [editError, setEditError] = useState("");
   const [toastMessage, setToastMessage] = useState("");
+  // Franjas de la jornada de la edición vigente (HU-35), para el selector de
+  // horario al reprogramar una ponencia.
+  const [franjas, setFranjas] = useState([]);
+  const timeSlots = useMemo(() => opcionesDeFranjas(franjas), [franjas]);
+
+  // Solo el Comité edita la agenda: solo él necesita las franjas.
+  useEffect(() => {
+    if (!isComite) return undefined;
+    let active = true;
+    getCurrentConference()
+      .then((conferencia) => {
+        if (active) setFranjas(conferencia?.franjas || []);
+      })
+      .catch(() => {
+        // Sin la edición vigente, el modal usa las franjas por defecto.
+      });
+    return () => {
+      active = false;
+    };
+  }, [isComite]);
 
   useEffect(() => {
     let active = true;
@@ -310,14 +331,15 @@ export default function GeneralAgendaPage() {
     setEditError("");
   };
 
-  const handleSaveEdit = async ({ presentationId, sala_id, bloque_horario }) => {
+  const handleSaveEdit = async ({ presentationId, dia, sala_id, bloque_horario }) => {
     const [hora_inicio, hora_fin] = (bloque_horario || "").split("-");
     setSavingEdit(true);
     setEditError("");
     try {
       await updatePresentationSchedule(presentationId, {
         sala: sala_id,
-        fecha: editingPresentation?.fecha,
+        // El día elegido en el modal se convierte en la fecha de esa semana.
+        fecha: fechaDelDia(editingPresentation?.fecha, dia),
         hora_inicio,
         hora_fin,
       });
@@ -686,6 +708,7 @@ export default function GeneralAgendaPage() {
         onClose={handleCloseEdit}
         presentation={editingPresentation}
         rooms={rooms}
+        timeSlots={timeSlots.length > 0 ? timeSlots : undefined}
         existingSessions={allPresentations}
         onSave={handleSaveEdit}
         saving={savingEdit}
