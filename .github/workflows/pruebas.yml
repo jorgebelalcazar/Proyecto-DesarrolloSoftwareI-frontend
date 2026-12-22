@@ -1,0 +1,53 @@
+# Pruebas automáticas del front-end (CI, HU-44).
+#
+# En cada Pull Request hacia main y en cada push a main:
+#   1. instala las dependencias exactas del package-lock.json (npm ci);
+#   2. corre las pruebas de Vitest;
+#   3. compila el proyecto (si el build falla, Vercel también fallaría).
+# El PR muestra ✅ si todo pasa o ❌ si algo falla.
+#
+# No usa secretos: las pruebas y el build no necesitan ninguna clave.
+# El lint se agregará cuando se limpien los errores heredados de React 19.
+
+name: Pruebas front-end
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  # Botón "Run workflow" en la pestaña Actions, para ejecutarlo a mano.
+  workflow_dispatch:
+
+# Solo lectura del repositorio: el workflow no puede modificar nada.
+permissions:
+  contents: read
+
+# Si se sube otro commit al mismo PR, cancela la ejecución anterior.
+concurrency:
+  group: pruebas-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v6
+
+      - name: Instalar Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: "npm"
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Correr las pruebas
+        run: npm run test
+
+      - name: Compilar el proyecto
+        run: npm run build
