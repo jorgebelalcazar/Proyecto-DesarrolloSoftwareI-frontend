@@ -403,7 +403,7 @@ export default function RegisterForm({ onSwitchToLogin }) {
                   </Alert>
                 )}
 
-                <Box component="form" onSubmit={handleSubmit(onSubmit)} noValidate>
+                <Box component="form" onSubmit={(event) => handleSubmit(onSubmit)(event)} noValidate>
                   <Stack spacing={2}>
                     {/* Sección 1: Datos del Perfil */}
                     <Typography sx={sectionTitleSx}>1. Datos del perfil</Typography>

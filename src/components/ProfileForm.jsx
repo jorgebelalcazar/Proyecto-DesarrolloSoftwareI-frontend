@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useForm, Controller } from "react-hook-form";
+import { useForm, useWatch, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   Alert,
@@ -104,7 +104,6 @@ export default function ProfileForm() {
     control,
     handleSubmit,
     reset,
-    watch,
     formState: { errors, isValid, isDirty },
   } = useForm({
     resolver: zodResolver(profileSchema),
@@ -118,9 +117,11 @@ export default function ProfileForm() {
     },
   });
 
-  const nombresValue = watch("nombres");
-  const apellidosValue = watch("apellidos");
-  const correoValue = watch("correo");
+  // useWatch en vez de watch(): React 19 (React Compiler) puede optimizar
+  // el componente, y solo se vuelve a renderizar cuando cambia ese campo.
+  const nombresValue = useWatch({ control, name: "nombres" });
+  const apellidosValue = useWatch({ control, name: "apellidos" });
+  const correoValue = useWatch({ control, name: "correo" });
   const fullName = `${nombresValue || ""} ${apellidosValue || ""}`.trim() || "Usuario";
 
   useEffect(() => {
