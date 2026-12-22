@@ -15,7 +15,7 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
-import { confirmRecoveryPin } from "../api/recovery.js";
+import { confirmRecoveryPin, verifyRecoveryPin } from "../api/recovery.js";
 
 const FONT_FAMILY = "'Inter', system-ui, -apple-system, sans-serif";
 
@@ -45,15 +45,37 @@ export default function PinStepPage({ email, navigate }) {
     clearError();
   }
 
-  function handleContinueToPassword(event) {
+  /**
+   * Paso 2 -> 3: comprueba el PIN en el back (verificar-pin) antes de pedir
+   * la nueva clave. Así un PIN incorrecto o vencido se detecta aquí, y no
+   * después de escribir la clave. El PIN no se gasta: confirmar-pin lo usa.
+   */
+  async function handleContinueToPassword(event) {
     event.preventDefault();
     if (!isPinComplete) {
       setError("Ingresa el código de verificación de 6 dígitos.");
       setStatus("error");
       return;
     }
-    clearError();
-    setStep("password");
+
+    const recoveryEmail =
+      email || window.sessionStorage.getItem("hu06-recovery-email") || "";
+    if (!recoveryEmail) {
+      setError("No se encontró el correo asociado. Vuelve a solicitar el código.");
+      setStatus("error");
+      return;
+    }
+
+    setError("");
+    setStatus("loading");
+    try {
+      await verifyRecoveryPin({ email: recoveryEmail, pin });
+      setStatus("idle");
+      setStep("password");
+    } catch (requestError) {
+      setError(requestError?.message || "El código ingresado no es válido o ha expirado.");
+      setStatus("error");
+    }
   }
 
   async function handleSubmitPassword(event) {
@@ -470,7 +492,7 @@ export default function PinStepPage({ email, navigate }) {
                       type="submit"
                       variant="contained"
                       size="large"
-                      disabled={!isPinComplete}
+                      disabled={!isPinComplete || isLoading}
                       sx={{
                         fontFamily: FONT_FAMILY,
                         textTransform: "none",
@@ -491,7 +513,7 @@ export default function PinStepPage({ email, navigate }) {
                         },
                       }}
                     >
-                      Continuar
+                      {isLoading ? "Verificando..." : "Continuar"}
                     </Button>
                   </Stack>
                 </Box>
