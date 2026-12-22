@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Chart from "react-apexcharts";
+import DashboardConferenceFilter from "./DashboardConferenceFilter";
 import {
   Alert,
   Box,
@@ -150,6 +151,8 @@ export default function AdminDashboard({ conferenciaId = null }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  // Edición elegida en el filtro (HU-44); null = todas las ediciones.
+  const [edicion, setEdicion] = useState(conferenciaId);
 
   const loadDashboard = useCallback(
     async (signal) => {
@@ -157,7 +160,7 @@ export default function AdminDashboard({ conferenciaId = null }) {
       setError("");
       try {
         const res = await fetchAdminDashboard({
-          conferenciaId,
+          conferenciaId: edicion,
           activeRole,
           signal,
         });
@@ -172,7 +175,7 @@ export default function AdminDashboard({ conferenciaId = null }) {
         setLoading(false);
       }
     },
-    [conferenciaId, activeRole]
+    [edicion, activeRole]
   );
 
   useEffect(() => {
@@ -362,26 +365,28 @@ export default function AdminDashboard({ conferenciaId = null }) {
           </Typography>
         </Box>
 
-        <Button
-          variant="outlined"
-          size="small"
-          startIcon={<RefreshIcon fontSize="small" />}
-          onClick={() => loadDashboard()}
-          disabled={loading}
-          sx={{
-            ml: { sm: "auto" },
-            height: 36,
-            borderRadius: 2,
-            borderColor: "#e2e8f0",
-            color: "#334155",
-            fontWeight: 600,
-            textTransform: "none",
-            whiteSpace: "nowrap",
-            "&:hover": { borderColor: "#cbd5e1", bgcolor: "#f8fafc" },
-          }}
-        >
-          Actualizar
-        </Button>
+        <Stack direction="row" spacing={1} alignItems="center" sx={{ ml: { sm: "auto" } }}>
+          <DashboardConferenceFilter value={edicion} onChange={setEdicion} disabled={loading} />
+          <Button
+            variant="outlined"
+            size="small"
+            startIcon={<RefreshIcon fontSize="small" />}
+            onClick={() => loadDashboard()}
+            disabled={loading}
+            sx={{
+              height: 36,
+              borderRadius: 2,
+              borderColor: "#e2e8f0",
+              color: "#334155",
+              fontWeight: 600,
+              textTransform: "none",
+              whiteSpace: "nowrap",
+              "&:hover": { borderColor: "#cbd5e1", bgcolor: "#f8fafc" },
+            }}
+          >
+            Actualizar
+          </Button>
+        </Stack>
       </Box>
 
       {error && (
