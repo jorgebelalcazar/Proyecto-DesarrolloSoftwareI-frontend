@@ -80,13 +80,22 @@ export default function EditUserDialog({ open, user, onClose, onSaved }) {
     },
   });
 
+  // Al abrir el modal (o cambiar de usuario): se limpia el error y se marca
+  // "cargando" el catálogo. Se hace DURANTE el render comparando con los
+  // valores anteriores (patrón de React 19, sin setState en un efecto).
+  const [anterior, setAnterior] = useState({ open: false, user: null });
+  if (anterior.open !== open || anterior.user !== user) {
+    setAnterior({ open, user });
+    if (open && !anterior.open) setLoadingLineas(true);
+    if (open && user) setServerError("");
+  }
+
   // Cargar catálogo de líneas temáticas al abrir el modal
   useEffect(() => {
     if (!open) return;
     let active = true;
 
     async function loadLineas() {
-      setLoadingLineas(true);
       try {
         const items = await getThematicLines();
         if (active) setLineasCatalog(items);
@@ -106,7 +115,6 @@ export default function EditUserDialog({ open, user, onClose, onSaved }) {
   // Precargar los datos del usuario seleccionado desde la fila
   useEffect(() => {
     if (!open || !user) return;
-    setServerError("");
 
     reset({
       nombres: user.nombres || "",

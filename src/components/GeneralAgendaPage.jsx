@@ -202,10 +202,19 @@ export default function GeneralAgendaPage() {
     };
   }, []);
 
-  useEffect(() => {
-    const controller = new AbortController();
+  // Al cambiar un filtro o pedir una recarga se muestra "cargando" de
+  // inmediato. Se hace DURANTE el render comparando con la consulta anterior
+  // (patrón de React 19, sin setState dentro del efecto).
+  const consultaAgenda = `${roomId}|${lineId}|${reloadKey}`;
+  const [consultaAnterior, setConsultaAnterior] = useState(consultaAgenda);
+  if (consultaAgenda !== consultaAnterior) {
+    setConsultaAnterior(consultaAgenda);
     setLoading(true);
     setError("");
+  }
+
+  useEffect(() => {
+    const controller = new AbortController();
     getGeneralAgenda({
       sala: roomId,
       linea_tematica: lineId,
@@ -226,12 +235,21 @@ export default function GeneralAgendaPage() {
     return () => controller.abort();
   }, [roomId, lineId, reloadKey]);
 
+  // Igual para el detalle de una ponencia: al abrirlo se marca "cargando".
+  const detalleACargar = detailOpen && selectedPresentationId ? selectedPresentationId : null;
+  const [detalleAnterior, setDetalleAnterior] = useState(null);
+  if (detalleACargar !== detalleAnterior) {
+    setDetalleAnterior(detalleACargar);
+    if (detalleACargar) {
+      setDetailLoading(true);
+      setDetailError("");
+    }
+  }
+
   useEffect(() => {
-    if (!selectedPresentationId || !detailOpen) return;
+    if (!detalleACargar) return;
 
     const controller = new AbortController();
-    setDetailLoading(true);
-    setDetailError("");
     getPresentationDetail(selectedPresentationId, { signal: controller.signal })
       .then((data) => setDetailData(data))
       .catch((requestError) => {
@@ -247,7 +265,7 @@ export default function GeneralAgendaPage() {
       });
 
     return () => controller.abort();
-  }, [selectedPresentationId, detailOpen]);
+  }, [detalleACargar, selectedPresentationId]);
 
   const visibleSessions = useMemo(() => {
     return sessions.filter((session) => {

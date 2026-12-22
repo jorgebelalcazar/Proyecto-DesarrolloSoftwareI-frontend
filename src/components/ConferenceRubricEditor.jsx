@@ -81,7 +81,7 @@ export default function ConferenceRubricEditor({
   limitePostulacion = null,
 }) {
   const [criterios, setCriterios] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(Boolean(conferenciaId));
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
@@ -94,15 +94,20 @@ export default function ConferenceRubricEditor({
     return new Date() > deadline;
   }, [limitePostulacion]);
 
+  // Al cambiar de edición se reinician "cargando" y el error DURANTE el
+  // render (patrón de React 19 para reaccionar a un cambio de props sin
+  // setState dentro del efecto). Sin edición no hay nada que cargar.
+  const [edicionAnterior, setEdicionAnterior] = useState(conferenciaId);
+  if (conferenciaId !== edicionAnterior) {
+    setEdicionAnterior(conferenciaId);
+    setLoading(Boolean(conferenciaId));
+    setErrorMsg("");
+  }
+
   useEffect(() => {
-    if (!conferenciaId) {
-      setLoading(false);
-      return;
-    }
+    if (!conferenciaId) return;
 
     let isMounted = true;
-    setLoading(true);
-    setErrorMsg("");
 
     getConferenceRubric(conferenciaId)
       .then((data) => {
