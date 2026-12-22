@@ -94,7 +94,9 @@ describe("Salas", () => {
     await screen.findByText("Auditorio 1");
 
     await user.type(screen.getByLabelText("Nombre de la sala"), "Sala Virtual");
-    await user.type(screen.getByLabelText("Enlace virtual (opcional)"), "https://meet.google.com/abc");
+    // paste en vez de type: pega el enlace de una vez (escribir letra por letra es lento).
+    await user.click(screen.getByLabelText("Enlace virtual (opcional)"));
+    await user.paste("https://meet.google.com/abc");
     await user.click(screen.getByRole("button", { name: "Agregar sala" }));
 
     expect(await screen.findByText("Sala Virtual")).toBeInTheDocument();
@@ -103,6 +105,19 @@ describe("Salas", () => {
       capacidad: 40,
       enlace_virtual: "https://meet.google.com/abc",
     });
+  });
+
+  it("si el back no devuelve la sala creada, avisa y no rompe la tabla", async () => {
+    const user = userEvent.setup();
+    createRoom.mockResolvedValue(undefined);
+    render(<RoomsAndScheduleAdmin />);
+    await screen.findByText("Auditorio 1");
+
+    await user.type(screen.getByLabelText("Nombre de la sala"), "Sala Este");
+    await user.click(screen.getByRole("button", { name: "Agregar sala" }));
+
+    expect(await screen.findByText(/no confirmó la sala/)).toBeInTheDocument();
+    expect(screen.getByText("Auditorio 1")).toBeInTheDocument();
   });
 
   it("valida el enlace antes de enviarlo", async () => {
