@@ -60,17 +60,11 @@ function buildTimeSlots() {
 
 const DEFAULT_TIME_SLOTS = buildTimeSlots();
 
-const DEFAULT_ROOMS = [
-  { id: 1, nombre: "Sala 1 · Auditorio Principal" },
-  { id: 2, nombre: "Sala 2 · Laboratorio A" },
-  { id: 3, nombre: "Sala 3 · Salón de Conferencias" },
-];
-
 export default function EditSessionModal({
   open,
   onClose,
   presentation,
-  rooms = DEFAULT_ROOMS,
+  rooms = null,
   timeSlots = DEFAULT_TIME_SLOTS,
   existingSessions = [],
   onSave,
@@ -80,10 +74,11 @@ export default function EditSessionModal({
   const [roomId, setRoomId] = useState("");
   const [timeSlot, setTimeSlot] = useState("");
   const [fieldErrors, setFieldErrors] = useState({});
-  const [salasDelBack, setSalasDelBack] = useState(DEFAULT_ROOMS);
+  const [salasDelBack, setSalasDelBack] = useState([]);
 
   // Si el padre envía las salas se usan esas; si no, las de /api/salas/.
-  const salasPorProps = Boolean(rooms) && rooms !== DEFAULT_ROOMS;
+  // No hay salas de ejemplo: solo se muestran salas reales del back-end.
+  const salasPorProps = Array.isArray(rooms) && rooms.length > 0;
   const availableRooms = salasPorProps ? rooms : salasDelBack;
 
   // Al abrir el modal con una ponencia se cargan sus datos en el formulario.
@@ -108,13 +103,11 @@ export default function EditSessionModal({
     let isMounted = true;
     getRooms()
       .then((data) => {
-        if (isMounted && Array.isArray(data) && data.length > 0) {
-          setSalasDelBack(data);
-        }
+        if (isMounted && Array.isArray(data)) setSalasDelBack(data);
       })
       .catch(() => {
-        // Mantiene DEFAULT_ROOMS si aún no hay conexión o permisos (403)
-        if (isMounted) setSalasDelBack(DEFAULT_ROOMS);
+        // Sin conexión o sin permisos (403): lista vacía y aviso en el selector.
+        if (isMounted) setSalasDelBack([]);
       });
 
     return () => {
@@ -374,6 +367,11 @@ export default function EditSessionModal({
                 }
                 sx={{ fontFamily: FONT_FAMILY, borderRadius: 2 }}
               >
+                {availableRooms.length === 0 && (
+                  <MenuItem disabled value="" sx={{ fontFamily: FONT_FAMILY }}>
+                    No hay salas registradas. Créalas en "Salas y franjas".
+                  </MenuItem>
+                )}
                 {availableRooms.map((room) => (
                   <MenuItem
                     key={room.id}

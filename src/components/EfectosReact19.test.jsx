@@ -10,6 +10,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
+import userEvent from "@testing-library/user-event";
 import ArticleDetailModal from "./ArticleDetailModal";
 import AssignEvaluatorsDialog from "./AssignEvaluatorsDialog";
 import ConferenceRubricEditor from "./ConferenceRubricEditor";
@@ -121,6 +122,28 @@ describe("EditSessionModal", () => {
     expect(await screen.findByText("Martes")).toBeInTheDocument();
     expect(screen.getByText("Sala Dos")).toBeInTheDocument();
     expect(getRooms).not.toHaveBeenCalled();
+  });
+});
+
+describe("EditSessionModal sin salas", () => {
+  it("no inventa salas: consulta /api/salas/ y avisa si no hay", async () => {
+    getRooms.mockResolvedValue([]);
+    const user = userEvent.setup();
+
+    render(
+      <EditSessionModal
+        open
+        onClose={() => {}}
+        presentation={{ id: 1, dia: "lunes", sala_id: "", bloque_horario: "" }}
+        onSave={() => {}}
+      />
+    );
+
+    await waitFor(() => expect(getRooms).toHaveBeenCalled());
+    await user.click(screen.getByRole("combobox", { name: "Sala" }));
+
+    expect(await screen.findByText(/No hay salas registradas/)).toBeInTheDocument();
+    expect(screen.queryByText(/Auditorio Principal/)).not.toBeInTheDocument();
   });
 });
 
