@@ -3,10 +3,19 @@ import axios from "axios";
 const API_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 const LOGIN_ENDPOINT = import.meta.env.VITE_LOGIN_ENDPOINT || "/api/auth/login/";
 const LOGOUT_ENDPOINT = import.meta.env.VITE_LOGOUT_ENDPOINT || "/api/auth/logout/";
+const REFRESH_ENDPOINT = import.meta.env.VITE_REFRESH_ENDPOINT || "/api/auth/refresh/";
+
+/**
+ * Tiempo máximo de espera de cada petición: 70 segundos.
+ * En el plan gratis de Render, el back se apaga tras 15 minutos sin uso y
+ * tarda unos 50 segundos en volver a encender. Con menos tiempo, la primera
+ * petición después de una pausa (por ejemplo, el login) fallaría.
+ */
+export const REQUEST_TIMEOUT_MS = 70000;
 
 export const apiClient = axios.create({
   baseURL: API_URL,
-  timeout: 10000,
+  timeout: REQUEST_TIMEOUT_MS,
   headers: { "Content-Type": "application/json" },
 });
 
@@ -107,14 +116,78 @@ apiClient.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-// Interceptor de respuesta: limpia credenciales automáticamente ante un 401
+/**
+ * Renovación en curso. Si varias peticiones reciben 401 a la vez, todas
+ * esperan la MISMA renovación: el back rota el token de renovación y pone
+ * el anterior en la lista negra, así que renovar dos veces haría fallar la
+ * segunda y cerraría la sesión.
+ */
+let renewalInProgress = null;
+
+/**
+ * Pide un token de acceso nuevo con el token de renovación (POST /api/auth/refresh/).
+ *
+ * Guarda los dos tokens que devuelve el back: el de acceso y el de renovación
+ * nuevo (rotación). Usa axios directamente, sin apiClient, para que esta
+ * petición no pase por los interceptores y no se renueve a sí misma.
+ */
+async function renewAccessToken() {
+  const refreshToken = localStorage.getItem("refresh_token");
+  if (!refreshToken) {
+    throw new Error("No hay token de renovación.");
+  }
+
+  const { data } = await axios.post(
+    `${API_URL}${REFRESH_ENDPOINT}`,
+    { refresh: refreshToken },
+    { timeout: REQUEST_TIMEOUT_MS, headers: { "Content-Type": "application/json" } }
+  );
+
+  localStorage.setItem("access_token", data.access);
+  if (data.refresh) {
+    localStorage.setItem("refresh_token", data.refresh);
+  }
+  setAccessToken(data.access);
+  return data.access;
+}
+
+/** Peticiones de autenticación: un 401 aquí no se arregla renovando el token. */
+function isAuthRequest(url = "") {
+  return ["/auth/login", "/auth/refresh", "/auth/logout"].some((ruta) => url.includes(ruta));
+}
+
+/**
+ * Interceptor de respuesta: ante un 401, renueva la sesión y reintenta UNA vez.
+ *
+ * El token de acceso dura 30 minutos. Sin esto, al vencer se cerraría la
+ * sesión en medio del trabajo del usuario. Solo si la renovación falla
+ * (token de renovación vencido, revocado por un cambio de clave o cierre de
+ * sesión), se limpian las credenciales y el usuario vuelve al login.
+ */
 apiClient.interceptors.response.use(
   (response) => response,
-  (error) => {
-    const isLoginRequest = error.config?.url?.includes("/auth/login");
-    if (error.response?.status === 401 && !isLoginRequest) {
-      clearClientAuthState();
+  async (error) => {
+    const original = error.config;
+    const url = original?.url || "";
+
+    if (error.response?.status !== 401 || isAuthRequest(url)) {
+      return Promise.reject(error);
     }
+
+    if (original && !original._reintentada && localStorage.getItem("refresh_token")) {
+      original._reintentada = true;
+      try {
+        renewalInProgress =
+          renewalInProgress || renewAccessToken().finally(() => (renewalInProgress = null));
+        const newToken = await renewalInProgress;
+        original.headers.Authorization = `Bearer ${newToken}`;
+        return apiClient(original);
+      } catch {
+        // La renovación falló: la sesión terminó de verdad.
+      }
+    }
+
+    clearClientAuthState();
     return Promise.reject(error);
   }
 );
