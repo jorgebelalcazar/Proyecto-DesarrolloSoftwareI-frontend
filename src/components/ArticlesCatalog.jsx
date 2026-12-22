@@ -3,6 +3,7 @@ import SearchIcon from "@mui/icons-material/Search";
 import RestartAltIcon from "@mui/icons-material/RestartAlt";
 import PersonAddAlt1Icon from "@mui/icons-material/PersonAddAlt1";
 import GavelIcon from "@mui/icons-material/Gavel";
+import BlockIcon from "@mui/icons-material/Block";
 import NavigateNextRoundedIcon from "@mui/icons-material/NavigateNextRounded";
 import {
   Alert,
@@ -26,6 +27,10 @@ import {
 } from "@mui/material";
 import { useSearchParams } from "react-router-dom";
 import { ARTICLE_LINES, ARTICLE_STATES } from "../constants/articleFilters";
+import { useAuth } from "../context/AuthContext";
+import { disableArticle } from "../services/articlesService";
+import { mensajesDelBack } from "../utils/backendErrors";
+import ArticleDisableDialog from "./ArticleDisableDialog";
 import AssignEvaluatorsDialog from "./AssignEvaluatorsDialog";
 import ArticleStatusBadge from "./ArticleStatusBadge";
 
@@ -110,6 +115,54 @@ export default function ArticlesCatalog({ fetchArticles, onViewVerdict }) {
   // Estado del modal de asignación de jurados (HU-26)
   const [articuloSeleccionado, setArticuloSeleccionado] = useState(null);
   const [toastMsg, setToastMsg] = useState("");
+
+  // Deshabilitar un artículo (HU-21): solo el Comité Científico.
+  const { activeRole } = useAuth();
+  const esComite = activeRole === "COMITE";
+  const [articuloADeshabilitar, setArticuloADeshabilitar] = useState(null);
+  const [deshabilitando, setDeshabilitando] = useState(false);
+  const [errorDeshabilitar, setErrorDeshabilitar] = useState("");
+
+  const abrirDeshabilitar = (article) => {
+    setErrorDeshabilitar("");
+    setArticuloADeshabilitar(article);
+  };
+
+  const cerrarDeshabilitar = () => {
+    if (deshabilitando) return;
+    setArticuloADeshabilitar(null);
+    setErrorDeshabilitar("");
+  };
+
+  // PATCH /api/articulos/{id}/deshabilitar/ con el motivo. Si sale bien, la
+  // fila pasa a DESHABILITADO sin volver a consultar el catálogo.
+  const confirmarDeshabilitar = async (motivo) => {
+    const articulo = articuloADeshabilitar;
+    setDeshabilitando(true);
+    setErrorDeshabilitar("");
+    try {
+      const respuesta = await disableArticle(articulo.id, motivo);
+      setArticles((prev) =>
+        prev.map((art) =>
+          art.id === articulo.id ? { ...art, estado: respuesta?.estado || "DESHABILITADO" } : art
+        )
+      );
+      setArticuloADeshabilitar(null);
+      setToastMsg(
+        respuesta?.aviso_enviado === false
+          ? "Artículo deshabilitado. No se pudo enviar el correo al autor."
+          : "Artículo deshabilitado. Se avisó al autor por correo."
+      );
+    } catch (err) {
+      const { general, campos } = mensajesDelBack(
+        err,
+        "No fue posible deshabilitar el artículo. Intenta de nuevo."
+      );
+      setErrorDeshabilitar(general || campos.motivo || Object.values(campos)[0]);
+    } finally {
+      setDeshabilitando(false);
+    }
+  };
 
   const search = async (filters) => {
     setError("");
@@ -536,6 +589,23 @@ export default function ArticlesCatalog({ fetchArticles, onViewVerdict }) {
                                 Ver dictamen
                               </Button>
                             )}
+                            {esComite && article.estado !== "DESHABILITADO" && (
+                              <Button
+                                size="small"
+                                variant="text"
+                                color="error"
+                                startIcon={<BlockIcon />}
+                                onClick={() => abrirDeshabilitar(article)}
+                                sx={{
+                                  fontFamily: FONT_FAMILY,
+                                  textTransform: "none",
+                                  fontWeight: 600,
+                                  ml: 1,
+                                }}
+                              >
+                                Deshabilitar
+                              </Button>
+                            )}
                           </TableCell>
                         </TableRow>
                       );
@@ -573,6 +643,15 @@ export default function ArticlesCatalog({ fetchArticles, onViewVerdict }) {
         onClose={() => setArticuloSeleccionado(null)}
         articulo={articuloSeleccionado}
         onSuccess={handleEvaluatorsAssigned}
+      />
+
+      <ArticleDisableDialog
+        open={Boolean(articuloADeshabilitar)}
+        article={articuloADeshabilitar}
+        onClose={cerrarDeshabilitar}
+        onConfirm={confirmarDeshabilitar}
+        loading={deshabilitando}
+        error={errorDeshabilitar}
       />
 
       <Snackbar
