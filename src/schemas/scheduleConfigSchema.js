@@ -39,99 +39,113 @@ export function formatTimeInColombia(value) {
 }
 
 /**
- * Genera el payload limpio con marcas de tiempo ISO-8601 en hora Colombia (-05:00)
- * para enviar al backend de Django (HU-35.1).
- */
-export function buildColombiaSchedulePayload(scheduleList) {
-  const updatedAtColombia = dayjs().tz(COLOMBIA_TIMEZONE).format(); // Ej: 2026-12-12T11:20:00-05:00
-
-  return {
-    zona_horaria: COLOMBIA_TIMEZONE,
-    actualizado_en: updatedAtColombia,
-    jornadas: scheduleList.map((day) => {
-      const inicioCol = day.activo ? parseTimeInColombia(day.hora_inicio) : null;
-      const finCol = day.activo ? parseTimeInColombia(day.hora_fin) : null;
-
-      return {
-        dia: day.dia,
-        label: day.label,
-        activo: Boolean(day.activo),
-        hora_inicio: day.hora_inicio,
-        hora_fin: day.hora_fin,
-        hora_inicio_colombia: inicioCol ? inicioCol.format() : null,
-        hora_fin_colombia: finCol ? finCol.format() : null,
-        duracion_bloque: Number(day.duracion_bloque),
-      };
-    }),
-  };
-}
-
-/**
- * Esquema Zod para validar la creación de una sala.
+ * Esquema Zod para crear una sala (mismas reglas del back-end, HU-35).
  */
 export const roomSchema = z.object({
   nombre: z
     .string()
     .trim()
     .min(2, "El nombre de la sala debe tener al menos 2 caracteres.")
-    .max(80, "El nombre de la sala no puede superar los 80 caracteres."),
+    .max(100, "El nombre de la sala no puede superar los 100 caracteres."),
   capacidad: z.coerce
     .number({ invalid_type_error: "Ingresa una capacidad numérica válida." })
     .int("La capacidad debe ser un número entero.")
-    .min(1, "La capacidad debe ser mayor a 0.")
-    .max(2000, "La capacidad máxima permitida es 2000."),
-  ubicacion: z
+    .min(1, "La capacidad debe ser de al menos 1 persona.")
+    .max(10000, "La capacidad no puede superar 10000 personas."),
+  enlace_virtual: z
     .string()
     .trim()
-    .max(120, "La ubicación o enlace no puede superar los 120 caracteres.")
+    .max(500, "El enlace no puede superar los 500 caracteres.")
+    .refine((valor) => valor === "" || /^https?:\/\/\S+$/i.test(valor), {
+      message: "Ingresa un enlace que empiece por http:// o https://.",
+    })
     .optional(),
 });
 
+/** Duraciones de presentación que ofrece la pantalla (el back acepta de 5 a 240). */
+export const DURACIONES_PRESENTACION = [15, 20, 30, 45, 60, 90, 120];
+
 /**
- * Esquema Zod para validar cada día de la jornada laboral.
+ * Franjas de un bloque del día, igual que franjas_del_bloque del back-end:
+ * los minutos que sobran al final no forman una franja.
  */
-const dayScheduleSchema = z
+function franjasDelBloque(desde, hasta, duracion) {
+  if (desde === null || hasta === null || !duracion || hasta <= desde) return 0;
+  return Math.floor((hasta - desde) / duracion);
+}
+
+/**
+ * Número de franjas por día de una jornada: mañana + tarde (HU-35).
+ * Sirve para mostrar el resultado mientras se edita, antes de guardar.
+ */
+export function contarFranjas(jornada) {
+  const duracion = Number(jornada.duracion_presentacion_min);
+  return (
+    franjasDelBloque(
+      timeStringToMinutes(jornada.hora_inicio_jornada),
+      timeStringToMinutes(jornada.inicio_almuerzo),
+      duracion
+    ) +
+    franjasDelBloque(
+      timeStringToMinutes(jornada.fin_almuerzo),
+      timeStringToMinutes(jornada.hora_fin_jornada),
+      duracion
+    )
+  );
+}
+
+const hora = (etiqueta) =>
+  z.string().regex(TIME_24H_REGEX, `Escribe la ${etiqueta} en formato HH:mm.`);
+
+/**
+ * Esquema Zod de la jornada diaria del evento (HU-35, criterio 2).
+ * Mismas reglas del back-end:
+ *   hora_inicio_jornada < inicio_almuerzo < fin_almuerzo < hora_fin_jornada,
+ *   duración de 5 a 240 minutos y al menos una franja en el día.
+ */
+export const jornadaSchema = z
   .object({
-    dia: z.enum(["LUNES", "MARTES", "MIERCOLES", "JUEVES", "VIERNES"]),
-    label: z.string(),
-    activo: z.boolean(),
-    hora_inicio: z.string().regex(TIME_24H_REGEX, "Formato de hora inicio inválido (HH:mm)."),
-    hora_fin: z.string().regex(TIME_24H_REGEX, "Formato de hora fin inválido (HH:mm)."),
-    duracion_bloque: z.coerce.number().int().min(10).max(180),
+    hora_inicio_jornada: hora("hora de inicio"),
+    inicio_almuerzo: hora("hora de inicio del almuerzo"),
+    fin_almuerzo: hora("hora de fin del almuerzo"),
+    hora_fin_jornada: hora("hora de fin"),
+    duracion_presentacion_min: z.coerce
+      .number()
+      .int("La duración debe ser un número entero de minutos.")
+      .min(5, "La duración debe ser de al menos 5 minutos.")
+      .max(240, "La duración no puede superar 240 minutos."),
   })
-  .superRefine((day, ctx) => {
-    if (!day.activo) return;
+  .superRefine((jornada, ctx) => {
+    const [inicio, almuerzo, finAlmuerzo, fin] = [
+      jornada.hora_inicio_jornada,
+      jornada.inicio_almuerzo,
+      jornada.fin_almuerzo,
+      jornada.hora_fin_jornada,
+    ].map(timeStringToMinutes);
 
-    const startMin = timeStringToMinutes(day.hora_inicio);
-    const endMin = timeStringToMinutes(day.hora_fin);
-
-    if (startMin === null || endMin === null) return;
-
-    if (endMin <= startMin) {
+    if (!(inicio < almuerzo)) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        path: ["hora_fin"],
-        message: "La hora de fin debe ser posterior a la hora de inicio.",
+        path: ["inicio_almuerzo"],
+        message: "El almuerzo debe empezar después del inicio de la jornada.",
       });
-      return;
-    }
-
-    const totalMinutes = endMin - startMin;
-    if (totalMinutes < day.duracion_bloque) {
+    } else if (!(almuerzo < finAlmuerzo)) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        path: ["duracion_bloque"],
-        message: `El rango (${totalMinutes} min) es menor a la duración del bloque (${day.duracion_bloque} min).`,
+        path: ["fin_almuerzo"],
+        message: "El fin del almuerzo debe ser posterior a su inicio.",
+      });
+    } else if (!(finAlmuerzo < fin)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["hora_fin_jornada"],
+        message: "La jornada debe terminar después del almuerzo.",
+      });
+    } else if (contarFranjas(jornada) === 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["duracion_presentacion_min"],
+        message: "Con esa duración no cabe ninguna presentación en la jornada.",
       });
     }
-  });
-
-/**
- * Esquema Zod completo para la configuración semanal (Lunes a Viernes).
- */
-export const weeklyScheduleSchema = z
-  .array(dayScheduleSchema)
-  .length(5, "La jornada debe contemplar exactamente los 5 días de lunes a viernes.")
-  .refine((days) => days.some((d) => d.activo), {
-    message: "Debe haber al menos un día habilitado en la jornada semanal.",
   });
