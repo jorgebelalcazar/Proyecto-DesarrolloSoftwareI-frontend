@@ -101,40 +101,6 @@ function renderRoles(roles = []) {
   );
 }
 
-function renderEspecialidades(especialidades = []) {
-  if (!Array.isArray(especialidades) || !especialidades.length) {
-    return (
-      <Typography variant="body2" sx={{ color: "#94a3b8" }}>
-        No aplica
-      </Typography>
-    );
-  }
-
-  return (
-    <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.5 }}>
-      {especialidades.map((esp, index) => {
-        const label = typeof esp === "string" ? esp : esp?.nombre || "";
-        if (!label) return null;
-
-        return (
-          <Chip
-            key={esp?.id ?? `${label}-${index}`}
-            label={label}
-            size="small"
-            sx={{
-              bgcolor: "#f1f5f9",
-              color: "#334155",
-              fontWeight: 500,
-              fontSize: "0.72rem",
-              height: 22,
-            }}
-          />
-        );
-      })}
-    </Box>
-  );
-}
-
 export default function UsersDirectoryTable({
   users = [],
   loading = false,

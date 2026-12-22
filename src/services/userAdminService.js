@@ -14,24 +14,3 @@ export async function deactivateUserByAdmin(userId) {
   const { data } = await apiClient.delete(`/api/usuarios/${userId}/`);
   return data;
 }
-
-/*
-// MOCK TEMPORAL PARA PRUEBAS SIN BACK-END (Revertir antes del commit final)
-export async function getThematicLines() {
-  await new Promise((resolve) => setTimeout(resolve, 300));
-  return [
-    { id: 1, nombre: "Sistemas Inteligentes" },
-    { id: 2, nombre: "Tecnologías en Informática" },
-    { id: 3, nombre: "Educación en Informática" },
-    { id: 4, nombre: "Sistemas de Software" },
-    { id: 5, nombre: "Software en la práctica" },
-  ];
-}
-
-export async function updateUserByAdmin(userId, payload) {
-  await new Promise((resolve) => setTimeout(resolve, 500));
-  return {
-    id: userId,
-    ...payload,
-  };
-}*/
