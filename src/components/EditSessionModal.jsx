@@ -80,42 +80,47 @@ export default function EditSessionModal({
   const [roomId, setRoomId] = useState("");
   const [timeSlot, setTimeSlot] = useState("");
   const [fieldErrors, setFieldErrors] = useState({});
-  const [availableRooms, setAvailableRooms] = useState(rooms || DEFAULT_ROOMS);
+  const [salasDelBack, setSalasDelBack] = useState(DEFAULT_ROOMS);
 
-  useEffect(() => {
+  // Si el padre envía las salas se usan esas; si no, las de /api/salas/.
+  const salasPorProps = Boolean(rooms) && rooms !== DEFAULT_ROOMS;
+  const availableRooms = salasPorProps ? rooms : salasDelBack;
+
+  // Al abrir el modal con una ponencia se cargan sus datos en el formulario.
+  // Se hace DURANTE el render comparando con los valores anteriores: es el
+  // patrón de React 19 para reaccionar a un cambio de props sin setState en
+  // un efecto.
+  const [anterior, setAnterior] = useState({ open: false, presentation: null });
+  if (anterior.open !== open || anterior.presentation !== presentation) {
+    setAnterior({ open, presentation });
     if (open && presentation) {
       setDay(presentation.dia?.toLowerCase() || "lunes");
       setRoomId(presentation.sala_id ?? presentation.sala?.id ?? "");
       setTimeSlot(presentation.bloque_horario || "");
       setFieldErrors({});
     }
-  }, [open, presentation]);
+  }
 
   // Carga salas reales desde /api/salas/ cuando no se pasan por prop
   useEffect(() => {
-    if (!open) return;
-
-    if (rooms && rooms !== DEFAULT_ROOMS) {
-      setAvailableRooms(rooms);
-      return;
-    }
+    if (!open || salasPorProps) return;
 
     let isMounted = true;
     getRooms()
       .then((data) => {
         if (isMounted && Array.isArray(data) && data.length > 0) {
-          setAvailableRooms(data);
+          setSalasDelBack(data);
         }
       })
       .catch(() => {
         // Mantiene DEFAULT_ROOMS si aún no hay conexión o permisos (403)
-        if (isMounted) setAvailableRooms(DEFAULT_ROOMS);
+        if (isMounted) setSalasDelBack(DEFAULT_ROOMS);
       });
 
     return () => {
       isMounted = false;
     };
-  }, [open, rooms]);
+  }, [open, salasPorProps]);
 
   // Detección inmediata de choques de sala o ponente en cliente
   const conflicts = useMemo(() => {

@@ -145,9 +145,15 @@ export default function UsersDirectoryTable({
     }
   };
 
-  useEffect(() => {
+  // Si el filtro de búsqueda cambia desde afuera (por ejemplo, "Limpiar
+  // filtros"), la caja de texto se actualiza. Se hace DURANTE el render
+  // comparando con el valor anterior (patrón de React 19, sin setState en un
+  // efecto).
+  const [busquedaAnterior, setBusquedaAnterior] = useState(filters.search);
+  if (filters.search !== busquedaAnterior) {
+    setBusquedaAnterior(filters.search);
     setSearchInput(filters.search || "");
-  }, [filters.search]);
+  }
 
   useEffect(() => {
     debounceTimerRef.current = setTimeout(() => {

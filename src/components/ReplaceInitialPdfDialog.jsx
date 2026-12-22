@@ -10,7 +10,7 @@ import {
   Stack,
   Typography,
 } from "@mui/material";
-import { useForm, Controller } from "react-hook-form";
+import { useForm, useWatch, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import PdfDropzoneField from "./PdfDropzoneField";
 import {
@@ -39,19 +39,28 @@ export default function ReplaceInitialPdfDialog({
     handleSubmit,
     reset,
     setValue,
-    watch,
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(reemplazoPdfInicialSchema),
     mode: "onChange",
     defaultValues: { archivo: null },
   });
-  const file = watch("archivo");
+  // useWatch en vez de watch(): React 19 (React Compiler) puede optimizar
+  // el componente, y solo se vuelve a renderizar cuando cambia ese campo.
+  const file = useWatch({ control, name: "archivo" });
+
+  // Al abrir el diálogo se descarta la configuración anterior. Se hace
+  // DURANTE el render comparando con el valor anterior (patrón de React 19,
+  // sin setState dentro del efecto).
+  const [abiertoAntes, setAbiertoAntes] = useState(open);
+  if (open !== abiertoAntes) {
+    setAbiertoAntes(open);
+    if (open) setCallConfig(null);
+  }
 
   useEffect(() => {
     if (!open) return;
     let active = true;
-    setCallConfig(null);
     getActiveCallConfig().then((config) => {
       if (active) setCallConfig(config);
     });

@@ -139,15 +139,28 @@ export default function ArticleDetailModal({ open, articleId, onClose }) {
   const [versionsError, setVersionsError] = useState("");
   const [downloadingVersionId, setDownloadingVersionId] = useState(null);
 
+  // Artículo que se debe cargar: solo mientras el modal está abierto.
+  const articuloACargar = open && articleId ? articleId : null;
+
+  // Al abrir el modal (o cambiar de artículo) se reinician los estados
+  // DURANTE el render, no en el efecto: es el patrón que recomienda React 19
+  // para ajustar el estado cuando cambia una prop (regla set-state-in-effect).
+  const [articuloAnterior, setArticuloAnterior] = useState(null);
+  if (articuloACargar !== articuloAnterior) {
+    setArticuloAnterior(articuloACargar);
+    if (articuloACargar) {
+      setLoading(true);
+      setVersionsLoading(true);
+      setError("");
+      setPdfError("");
+      setVersionsError("");
+    }
+  }
+
   useEffect(() => {
-  if (!open || !articleId) return;
+  if (!articuloACargar) return;
 
   let active = true;
-  setLoading(true);
-  setVersionsLoading(true);
-  setError("");
-  setPdfError("");
-  setVersionsError("");
 
   getArticleDetail(articleId)
     .then((data) => {
@@ -184,7 +197,7 @@ export default function ArticleDetailModal({ open, articleId, onClose }) {
   return () => {
     active = false;
   };
-}, [open, articleId]);
+}, [articuloACargar, articleId]);
 
   const orderedSigners = useMemo(() => buildOrderedSigners(article), [article]);
   const initialSignedUrl = extractSignedPdfUrl(article);

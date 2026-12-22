@@ -45,7 +45,7 @@ import { useModificationWindow } from "../hooks/useModificationWindow";
 
 const FONT_FAMILY = "'Inter', system-ui, -apple-system, sans-serif";
 
-export const LINEAS_TEMATICAS_OFICIALES = [
+const LINEAS_TEMATICAS_OFICIALES = [
   { id: 1, nombre: "Sistemas Inteligentes" },
   { id: 2, nombre: "Tecnologías en Informática" },
   { id: 3, nombre: "Educación en Informática" },

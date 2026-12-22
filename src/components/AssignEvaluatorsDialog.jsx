@@ -29,6 +29,31 @@ import {
  * HU-26.2a & HU-26.2b [FE]: Modal de selección y reasignación manual de jurados
  * con validación Zod (3 jurados únicos) y compatibilidad MUI v7.
  */
+/**
+ * Jurados que el artículo ya tiene asignados, para precargar la selección.
+ * Si el jurado está en la lista del Comité se usa ese objeto (el Autocomplete
+ * los compara por referencia); si no, se arma con los datos de la revisión.
+ */
+function evaluadoresPrecargados(articulo, disponibles) {
+  const asignados = articulo.evaluadores_asignados || articulo.revisiones || [];
+
+  return asignados.map((item) => {
+    const id = item.revisor_id || item.revisor?.id || item.id;
+    const encontrado = disponibles.find((ev) => ev.id === id);
+    if (encontrado) return encontrado;
+
+    const base = item.revisor || item;
+    return {
+      id,
+      nombres: base.nombres || "",
+      apellidos: base.apellidos || "",
+      correo: base.correo || "",
+      especialidad: base.especialidad || "",
+      articulos_asignados: base.articulos_asignados ?? 0,
+    };
+  });
+}
+
 export default function AssignEvaluatorsDialog({
   open,
   onClose,
@@ -36,27 +61,47 @@ export default function AssignEvaluatorsDialog({
   evaluadoresProp = null,
   onSuccess,
 }) {
-  const [evaluadoresDisponibles, setEvaluadoresDisponibles] = useState([]);
+  const [evaluadoresDelComite, setEvaluadoresDelComite] = useState([]);
   const [cargandoEvaluadores, setCargandoEvaluadores] = useState(false);
   const [seleccionados, setSeleccionados] = useState([]);
   const [guardando, setGuardando] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
 
-  // Cargar miembros del Comité al abrir el modal si no vienen por props
-  useEffect(() => {
-    if (!open) return;
-    setErrorMsg("");
+  // Si el padre envía la lista de jurados se usa esa; si no, la del back-end.
+  const vienenPorProps = Array.isArray(evaluadoresProp);
+  const evaluadoresDisponibles = vienenPorProps ? evaluadoresProp : evaluadoresDelComite;
 
-    if (Array.isArray(evaluadoresProp)) {
-      setEvaluadoresDisponibles(evaluadoresProp);
-      return;
+  // Ajustes al abrir el modal y al llegar la lista o el artículo. Se hacen
+  // DURANTE el render, comparando con los valores anteriores: es el patrón de
+  // React 19 para reaccionar a un cambio de props sin setState en un efecto.
+  const [anterior, setAnterior] = useState({ open: false, articulo: null, lista: null });
+  if (
+    anterior.open !== open ||
+    anterior.articulo !== articulo ||
+    anterior.lista !== evaluadoresDisponibles
+  ) {
+    setAnterior({ open, articulo, lista: evaluadoresDisponibles });
+
+    // Al abrir: limpiar el error y, si hay que pedir la lista, mostrar "cargando".
+    if (open && !anterior.open) {
+      setErrorMsg("");
+      if (!vienenPorProps) setCargandoEvaluadores(true);
     }
 
+    // Precargar los evaluadores que ya tiene asignados el artículo.
+    if (open && articulo) {
+      setSeleccionados(evaluadoresPrecargados(articulo, evaluadoresDisponibles));
+    }
+  }
+
+  // Cargar miembros del Comité al abrir el modal si no vienen por props
+  useEffect(() => {
+    if (!open || vienenPorProps) return;
+
     let activo = true;
-    setCargandoEvaluadores(true);
     fetchCommitteeEvaluators()
       .then((lista) => {
-        if (activo) setEvaluadoresDisponibles(lista);
+        if (activo) setEvaluadoresDelComite(lista);
       })
       .catch((err) => {
         if (activo) setErrorMsg(err.message);
@@ -68,7 +113,7 @@ export default function AssignEvaluatorsDialog({
     return () => {
       activo = false;
     };
-  }, [open, evaluadoresProp]);
+  }, [open, vienenPorProps]);
 
   // IDs de jurados cuya revisión ya está en estado COMPLETADA (no se pueden quitar)
   const idsCompletados = useMemo(() => {
@@ -96,35 +141,6 @@ export default function AssignEvaluatorsDialog({
     return setCorreos;
   }, [articulo]);
 
-  // Precargar los evaluadores que ya tiene asignados el artículo
-  useEffect(() => {
-    if (!open || !articulo) return;
-
-    const asignados =
-      articulo.evaluadores_asignados || articulo.revisiones || [];
-    if (asignados.length === 0) {
-      setSeleccionados([]);
-      return;
-    }
-
-    const precargados = asignados.map((item) => {
-      const id = item.revisor_id || item.revisor?.id || item.id;
-      const encontrado = evaluadoresDisponibles.find((ev) => ev.id === id);
-      if (encontrado) return encontrado;
-
-      const base = item.revisor || item;
-      return {
-        id,
-        nombres: base.nombres || "",
-        apellidos: base.apellidos || "",
-        correo: base.correo || "",
-        especialidad: base.especialidad || "",
-        articulos_asignados: base.articulos_asignados ?? 0,
-      };
-    });
-
-    setSeleccionados(precargados);
-  }, [open, articulo, evaluadoresDisponibles]);
 
   // Validación reactiva con Zod (HU-26.2b)
   const validacionZod = useMemo(() => {

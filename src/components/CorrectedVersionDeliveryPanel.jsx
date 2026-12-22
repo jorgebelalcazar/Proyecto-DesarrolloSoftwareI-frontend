@@ -59,31 +59,47 @@ export default function CorrectedVersionDeliveryPanel({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const loadDeliveryData = useCallback(async () => {
-    if (!articleId) return;
+  // Contador de recargas: subir una corrección lo incrementa y el efecto
+  // vuelve a consultar el artículo y sus versiones.
+  const [recarga, setRecarga] = useState(0);
+
+  // Recarga pedida desde un evento (al terminar de subir el PDF). Los estados
+  // de "cargando" se cambian aquí y no dentro del efecto (regla
+  // set-state-in-effect de React 19).
+  const loadDeliveryData = useCallback(() => {
     setLoading(true);
     setError("");
-
-    try {
-      const [detailData, versionsData] = await Promise.all([
-        getArticleDetail(articleId),
-        getArticleVersions(articleId).catch(() => []),
-      ]);
-      setArticle(detailData);
-      setVersions(Array.isArray(versionsData) ? versionsData : []);
-    } catch (err) {
-      setError(
-        err.response?.data?.detail ||
-          "No se pudo cargar la información del artículo para la entrega corregida."
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, [articleId]);
+    setRecarga((valor) => valor + 1);
+  }, []);
 
   useEffect(() => {
-    loadDeliveryData();
-  }, [loadDeliveryData]);
+    if (!articleId) return undefined;
+
+    let activo = true;
+    Promise.all([
+      getArticleDetail(articleId),
+      getArticleVersions(articleId).catch(() => []),
+    ])
+      .then(([detailData, versionsData]) => {
+        if (!activo) return;
+        setArticle(detailData);
+        setVersions(Array.isArray(versionsData) ? versionsData : []);
+      })
+      .catch((err) => {
+        if (!activo) return;
+        setError(
+          err.response?.data?.detail ||
+            "No se pudo cargar la información del artículo para la entrega corregida."
+        );
+      })
+      .finally(() => {
+        if (activo) setLoading(false);
+      });
+
+    return () => {
+      activo = false;
+    };
+  }, [articleId, recarga]);
 
   const handleBack = () => {
     if (onBack) {
